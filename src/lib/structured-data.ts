@@ -117,7 +117,7 @@ export function buildOrganization(): OrganizationSchema {
     description: SITE_DESCRIPTION,
     employee: {
       "@type": "Person",
-      name: "Dr. Vishnu Saini",
+      name: "Vishnu Saini",
       jobTitle: "Chief Executive Officer",
     },
   };

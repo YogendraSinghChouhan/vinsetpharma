@@ -153,6 +153,11 @@ export const CONTACT: Contact = {
       label: "Mumbai",
       text: "Shop No. 5, Raam Bhawan, Station Road, Bhayander (W), Mumbai 401101",
     },
+    {
+      id: "jaipur",
+      label: "Jaipur",
+      text: "1-Bohra Ji Ka Bagh, Laxmi Mandir Tiraha, Tonk Road, Jaipur",
+    },
   ],
   workingHours: null,
 };

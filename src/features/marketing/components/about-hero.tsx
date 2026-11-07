@@ -51,7 +51,7 @@ export function AboutHero() {
                   {paragraph
                     .split(/(Anand Saini|Dr\. Vishnu Saini)/g)
                     .map((part, index) =>
-                      part === "Anand Saini" || part === "Dr. Vishnu Saini" ? (
+                      part === "Anand Saini" || part === "Vishnu Saini" ? (
                         <strong key={`${part}-${index}`}>{part}</strong>
                       ) : (
                         part
