@@ -156,7 +156,18 @@ export function ProductSortableRow({
                 </Badge>
               )}
 
-              {product.categoryName ? (
+              {product.categoryNames && product.categoryNames.length > 0 ? (
+                product.categoryNames.map((name) => (
+                  <Badge
+                    key={name}
+                    variant="outline"
+                    className="text-[10px] hidden md:inline-flex max-w-[130px] truncate"
+                    title={name}
+                  >
+                    {name}
+                  </Badge>
+                ))
+              ) : product.categoryName ? (
                 <Badge
                   variant="outline"
                   className="text-[10px] hidden md:inline-flex max-w-[130px] truncate"

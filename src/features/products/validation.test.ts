@@ -1,9 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { FEATURED_PRODUCTS_LIMIT } from "./constants";
 import {
+  createProductSchema,
+  productCategoryIdsSchema,
   publishToggleSchema,
   reorderProductsSchema,
   setProductFeaturedSchema,
+  updateProductSchema,
 } from "./validation";
 
 describe("Product Validation Schemas", () => {
@@ -112,6 +115,121 @@ describe("Product Validation Schemas", () => {
         ids: [validUuid, validUuid],
       });
       expect(result.success).toBe(false);
+    });
+  });
+
+  describe("productCategoryIdsSchema", () => {
+    it("accepts a single valid category ID in an array", () => {
+      const result = productCategoryIdsSchema.safeParse([validUuid]);
+      expect(result.success).toBe(true);
+    });
+
+    it("accepts multiple valid unique category IDs", () => {
+      const result = productCategoryIdsSchema.safeParse([
+        validUuid,
+        secondValidUuid,
+      ]);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data).toEqual([validUuid, secondValidUuid]);
+      }
+    });
+
+    it("rejects empty category array", () => {
+      const result = productCategoryIdsSchema.safeParse([]);
+      expect(result.success).toBe(false);
+    });
+
+    it("rejects non-uuid strings in category array", () => {
+      const result = productCategoryIdsSchema.safeParse(["invalid-uuid"]);
+      expect(result.success).toBe(false);
+    });
+
+    it("rejects duplicate category IDs in array", () => {
+      const result = productCategoryIdsSchema.safeParse([validUuid, validUuid]);
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe("createProductSchema with multiple categories", () => {
+    const baseValidProduct = {
+      title: "Paracetamol Extra 500mg",
+      tagline: "Fast pain relief tablets",
+      description: "For mild to moderate pain and fever reduction.",
+      imageKey: "products/9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d.jpg",
+    };
+
+    it("accepts multiple categories in categoryIds", () => {
+      const result = createProductSchema.safeParse({
+        ...baseValidProduct,
+        categoryIds: [validUuid, secondValidUuid],
+      });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.categoryIds).toEqual([validUuid, secondValidUuid]);
+      }
+    });
+
+    it("accepts a single category in categoryIds", () => {
+      const result = createProductSchema.safeParse({
+        ...baseValidProduct,
+        categoryIds: [validUuid],
+      });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.categoryIds).toEqual([validUuid]);
+      }
+    });
+
+    it("accepts backwards-compatible categoryId property", () => {
+      const result = createProductSchema.safeParse({
+        ...baseValidProduct,
+        categoryId: validUuid,
+      });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.categoryIds).toEqual([validUuid]);
+      }
+    });
+
+    it("rejects when no categories are provided", () => {
+      const result = createProductSchema.safeParse({
+        ...baseValidProduct,
+        categoryIds: [],
+      });
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe("updateProductSchema with multiple categories", () => {
+    const baseValidUpdate = {
+      id: validUuid,
+      title: "Paracetamol Extra 500mg",
+      tagline: "Fast pain relief tablets",
+      description: "For mild to moderate pain and fever reduction.",
+      imageKey: "products/9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d.jpg",
+    };
+
+    it("accepts multiple categories in categoryIds", () => {
+      const result = updateProductSchema.safeParse({
+        ...baseValidUpdate,
+        categoryIds: [validUuid, secondValidUuid],
+      });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.categoryIds).toEqual([validUuid, secondValidUuid]);
+      }
+    });
+
+    it("accepts backwards-compatible categoryId property", () => {
+      const result = updateProductSchema.safeParse({
+        ...baseValidUpdate,
+        categoryId: secondValidUuid,
+      });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.categoryIds).toEqual([secondValidUuid]);
+      }
     });
   });
 });

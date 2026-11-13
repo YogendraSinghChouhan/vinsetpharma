@@ -13,6 +13,7 @@ import { useId, useMemo, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
   FieldError,
@@ -21,13 +22,6 @@ import {
   FieldTitle,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { ROUTES } from "@/config/site";
@@ -49,7 +43,7 @@ import { PRODUCT_LIMITS } from "../constants";
 import type { Product } from "../schema";
 import {
   createProductSchema,
-  productCategoryIdSchema,
+  productCategoryIdsSchema,
   productDescriptionSchema,
   productImageKeySchema,
   productTaglineSchema,
@@ -58,7 +52,9 @@ import {
 import { ProductCardView } from "./product-card";
 
 export interface ProductFormProps {
-  product?: Product;
+  product?:
+    | (Product & { categoryIds?: string[]; categoryId?: string | null })
+    | null;
   categories?: CategoryOption[];
 }
 
@@ -70,13 +66,19 @@ export function ProductForm({ product, categories = [] }: ProductFormProps) {
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const initialCategoryIds = useMemo(() => {
+    return (
+      product?.categoryIds ?? (product?.categoryId ? [product.categoryId] : [])
+    );
+  }, [product]);
+
   const form = useForm({
     defaultValues: {
       title: product?.title ?? "",
       tagline: product?.tagline ?? "",
       description: product?.description ?? "",
       imageKey: product?.imageKey ?? "",
-      categoryId: product?.categoryId ?? "",
+      categoryIds: initialCategoryIds,
     },
     onSubmit: async ({ value }) => {
       setFormError(null);
@@ -111,7 +113,7 @@ export function ProductForm({ product, categories = [] }: ProductFormProps) {
             tagline: parseResult.data.tagline,
             description: parseResult.data.description,
             imageKey: parseResult.data.imageKey,
-            categoryId: parseResult.data.categoryId,
+            categoryIds: parseResult.data.categoryIds,
           });
 
           if (!res.success) {
@@ -131,7 +133,7 @@ export function ProductForm({ product, categories = [] }: ProductFormProps) {
             tagline: parseResult.data.tagline,
             description: parseResult.data.description,
             imageKey: parseResult.data.imageKey,
-            categoryId: parseResult.data.categoryId,
+            categoryIds: parseResult.data.categoryIds,
           });
 
           if (!res.success) {
@@ -164,7 +166,8 @@ export function ProductForm({ product, categories = [] }: ProductFormProps) {
     form.state.values.tagline !== (product?.tagline ?? "") ||
     form.state.values.description !== (product?.description ?? "") ||
     form.state.values.imageKey !== (product?.imageKey ?? "") ||
-    form.state.values.categoryId !== (product?.categoryId ?? "");
+    JSON.stringify([...form.state.values.categoryIds].sort()) !==
+      JSON.stringify([...initialCategoryIds].sort());
 
   // Unsaved changes guard
   const {
@@ -191,13 +194,11 @@ export function ProductForm({ product, categories = [] }: ProductFormProps) {
     return slugify(form.state.values.title || "product-name");
   }, [isEditMode, product, form.state.values.title]);
 
-  // Selected category name for preview
-  const selectedCategoryName = useMemo(() => {
-    const selected = categories.find(
-      (c) => c.id === form.state.values.categoryId,
-    );
-    return selected?.name ?? null;
-  }, [categories, form.state.values.categoryId]);
+  // Selected category names for preview
+  const selectedCategoryNames = useMemo(() => {
+    const selectedIds = new Set(form.state.values.categoryIds);
+    return categories.filter((c) => selectedIds.has(c.id)).map((c) => c.name);
+  }, [categories, form.state.values.categoryIds]);
 
   // Completeness checklist items
   const checklistItems = useMemo(
@@ -219,9 +220,9 @@ export function ProductForm({ product, categories = [] }: ProductFormProps) {
       {
         id: "category",
         label: "Category assignment",
-        done: Boolean(form.state.values.categoryId),
-        fieldId: "field-categoryId",
-        hint: "Select a clinical category",
+        done: form.state.values.categoryIds.length > 0,
+        fieldId: "field-categoryIds",
+        hint: "Select clinical categories",
       },
       {
         id: "tagline",
@@ -241,7 +242,7 @@ export function ProductForm({ product, categories = [] }: ProductFormProps) {
     [
       form.state.values.imageKey,
       form.state.values.title,
-      form.state.values.categoryId,
+      form.state.values.categoryIds,
       form.state.values.tagline,
       form.state.values.description,
     ],
@@ -532,11 +533,11 @@ export function ProductForm({ product, categories = [] }: ProductFormProps) {
               </FieldGroup>
             </FormSection>
 
-            {/* Section 3: Category */}
+            {/* Section 3: Categories */}
             <FormSection
               id="section-category"
-              title="Category"
-              description="Organize this product into its primary pharmaceutical category."
+              title="Categories"
+              description="Clinical categories determine how products are grouped on the website. Select all categories that apply."
               hint={
                 categories.length > 0 ? (
                   <Link
@@ -550,10 +551,10 @@ export function ProductForm({ product, categories = [] }: ProductFormProps) {
               }
             >
               <form.Field
-                name="categoryId"
+                name="categoryIds"
                 validators={{
                   onBlur: ({ value }) => {
-                    const res = productCategoryIdSchema.safeParse(value);
+                    const res = productCategoryIdsSchema.safeParse(value);
                     return res.success
                       ? undefined
                       : res.error.issues[0]?.message;
@@ -564,43 +565,57 @@ export function ProductForm({ product, categories = [] }: ProductFormProps) {
                   const error = field.state.meta.errors[0];
                   const isInvalid = Boolean(error);
                   const errorId = "product-category-error";
+                  const selectedIds = new Set(field.state.value);
 
                   return (
-                    <Field data-invalid={isInvalid} className="gap-1.5">
-                      <FieldLabel htmlFor="field-categoryId">
-                        <FieldTitle>Selected Category</FieldTitle>
+                    <Field data-invalid={isInvalid} className="gap-2">
+                      <FieldLabel htmlFor="field-categoryIds">
+                        <FieldTitle>Assigned Categories</FieldTitle>
                       </FieldLabel>
-                      <Select
-                        value={field.state.value || null}
-                        onValueChange={(val) => field.handleChange(val ?? "")}
-                        disabled={categories.length === 0 || isSubmitting}
+                      <div
+                        id="field-categoryIds"
+                        tabIndex={-1}
+                        className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-lg border border-border/80 bg-background/50 p-3"
                       >
-                        <SelectTrigger
-                          id="field-categoryId"
-                          className="w-full font-medium"
-                          aria-invalid={isInvalid}
-                          aria-describedby={isInvalid ? errorId : undefined}
-                          aria-required="true"
-                        >
-                          <SelectValue>
-                            {selectedCategoryName ??
-                              "Select a pharmaceutical category"}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {categories.map((cat) => (
-                            <SelectItem key={cat.id} value={cat.id}>
-                              {cat.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        {categories.map((cat) => {
+                          const isChecked = selectedIds.has(cat.id);
+                          const checkboxId = `cat-checkbox-${cat.id}`;
+                          return (
+                            <label
+                              key={cat.id}
+                              htmlFor={checkboxId}
+                              className={cn(
+                                "flex items-center gap-2.5 rounded-md border p-2.5 text-xs font-medium cursor-pointer transition-colors select-none",
+                                isChecked
+                                  ? "border-primary/50 bg-primary/5 text-foreground"
+                                  : "border-border/60 hover:bg-muted/40 text-muted-foreground",
+                              )}
+                            >
+                              <Checkbox
+                                id={checkboxId}
+                                checked={isChecked}
+                                onCheckedChange={(checked) => {
+                                  const next = checked
+                                    ? [...field.state.value, cat.id]
+                                    : field.state.value.filter(
+                                        (id: string) => id !== cat.id,
+                                      );
+                                  field.handleChange(next);
+                                }}
+                                disabled={
+                                  categories.length === 0 || isSubmitting
+                                }
+                              />
+                              <span className="truncate">{cat.name}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
                       {isInvalid ? (
                         <FieldError id={errorId}>{String(error)}</FieldError>
                       ) : (
                         <p className="text-[11px] text-muted-foreground">
-                          Each product must belong to one pharmaceutical
-                          category.
+                          Select one or more pharmaceutical categories.
                         </p>
                       )}
                     </Field>
@@ -643,13 +658,18 @@ export function ProductForm({ product, categories = [] }: ProductFormProps) {
               <div className="rounded-lg border border-border/60 bg-surface-tint/50 p-3 space-y-1.5 text-xs">
                 <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono">
                   <span>Detail page preview</span>
-                  {selectedCategoryName && (
-                    <Badge
-                      variant="secondary"
-                      className="text-[10px] font-normal py-0"
-                    >
-                      {selectedCategoryName}
-                    </Badge>
+                  {selectedCategoryNames.length > 0 && (
+                    <div className="flex flex-wrap gap-1 justify-end max-w-[60%]">
+                      {selectedCategoryNames.map((name) => (
+                        <Badge
+                          key={name}
+                          variant="secondary"
+                          className="text-[10px] font-normal py-0 truncate"
+                        >
+                          {name}
+                        </Badge>
+                      ))}
+                    </div>
                   )}
                 </div>
                 <h4 className="font-heading font-semibold text-foreground text-sm truncate">

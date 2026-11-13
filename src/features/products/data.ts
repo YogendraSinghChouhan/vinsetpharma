@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   buildSubsetReorderStatement,
@@ -10,7 +10,7 @@ import { requireAdmin } from "@/features/auth/data";
 import { categories } from "@/features/categories/schema";
 import { deleteImage } from "@/features/storage/server/service";
 import { ADMIN_PRODUCTS_PAGE_SIZE, FEATURED_PRODUCTS_LIMIT } from "./constants";
-import { type Product, products } from "./schema";
+import { type Product, productCategories, products } from "./schema";
 import { isUniqueViolation, MAX_SLUG_RETRY_ATTEMPTS, slugify } from "./slug";
 import type {
   CreateProductInput,
@@ -47,7 +47,13 @@ export class FeaturedLimitReachedError extends Error {
 }
 
 export type ProductListItem = Product & {
+  categoryNames: string[];
   categoryName: string | null;
+};
+
+export type ProductWithCategoryIds = Product & {
+  categoryIds: string[];
+  categoryId?: string | null;
 };
 
 export type ListProductsOptions = {
@@ -64,7 +70,7 @@ export type ListProductsResult = {
 };
 
 /**
- * Admin read query for paginated products joined with their category name.
+ * Admin read query for paginated products joined with their category names.
  * Uses a single cheap aggregate query for total, published, and featured counts.
  * Deterministic ordering: sortOrder ASC, createdAt ASC, id ASC.
  * Uncached request-time data (no 'use cache').
@@ -97,16 +103,28 @@ export async function listProducts({
       tagline: products.tagline,
       description: products.description,
       imageKey: products.imageKey,
-      categoryId: products.categoryId,
       sortOrder: products.sortOrder,
       published: products.published,
       featured: products.featured,
       createdAt: products.createdAt,
       updatedAt: products.updatedAt,
-      categoryName: categories.name,
+      categoryNames: sql<string[]>`COALESCE(
+        (
+          SELECT array_agg(c.name ORDER BY c.sort_order ASC, c.name ASC)
+          FROM ${productCategories} pc
+          JOIN ${categories} c ON c.id = pc.category_id
+          WHERE pc.product_id = ${products.id}
+        ),
+        ARRAY[]::text[]
+      )`,
+      categoryName: sql<string | null>`(
+        SELECT string_agg(c.name, ', ' ORDER BY c.sort_order ASC, c.name ASC)
+        FROM ${productCategories} pc
+        JOIN ${categories} c ON c.id = pc.category_id
+        WHERE pc.product_id = ${products.id}
+      )`,
     })
     .from(products)
-    .leftJoin(categories, eq(products.categoryId, categories.id))
     .orderBy(asc(products.sortOrder), asc(products.createdAt), asc(products.id))
     .limit(pageSize)
     .offset(offset);
@@ -135,10 +153,12 @@ export async function countFeaturedProducts(): Promise<number> {
 }
 
 /**
- * Admin read query for a single product by ID.
+ * Admin read query for a single product by ID, including assigned category IDs.
  * Uncached request-time data.
  */
-export async function getProductById(id: string): Promise<Product | null> {
+export async function getProductById(
+  id: string,
+): Promise<ProductWithCategoryIds | null> {
   await requireAdmin();
 
   const [product] = await db
@@ -147,29 +167,46 @@ export async function getProductById(id: string): Promise<Product | null> {
     .where(eq(products.id, id))
     .limit(1);
 
-  return product ?? null;
+  if (!product) {
+    return null;
+  }
+
+  const catRows = await db
+    .select({ categoryId: productCategories.categoryId })
+    .from(productCategories)
+    .where(eq(productCategories.productId, id));
+
+  const categoryIds = catRows.map((r) => r.categoryId);
+
+  return {
+    ...product,
+    categoryIds,
+    categoryId: categoryIds[0] ?? null,
+  };
 }
 
 /**
  * Admin mutation to create a new product.
- * - verifies the selected category exists
+ * - verifies all selected categories exist
  * - sortOrder assigned in single INSERT statement as COALESCE(MAX(sort_order), 0) + 1
  * - default published: false
  * - slug generated once, retried on Postgres 23505 unique violation with numeric suffix
+ * - associates product with multiple categories in productCategories
  */
 export async function createProduct(
   input: CreateProductInput,
 ): Promise<Product> {
   await requireAdmin();
 
-  const [category] = await db
-    .select({ id: categories.id })
-    .from(categories)
-    .where(eq(categories.id, input.categoryId))
-    .limit(1);
+  if (input.categoryIds.length > 0) {
+    const existingCats = await db
+      .select({ id: categories.id })
+      .from(categories)
+      .where(inArray(categories.id, input.categoryIds));
 
-  if (!category) {
-    throw new Error("Selected category does not exist.");
+    if (existingCats.length !== input.categoryIds.length) {
+      throw new Error("One or more selected categories do not exist.");
+    }
   }
 
   const baseSlug = slugify(input.title);
@@ -186,13 +223,20 @@ export async function createProduct(
           tagline: input.tagline,
           description: input.description,
           imageKey: input.imageKey,
-          categoryId: input.categoryId,
           sortOrder: sql`COALESCE((SELECT MAX(${products.sortOrder}) FROM ${products}), 0) + 1`,
           published: false,
         })
         .returning();
 
       if (created) {
+        if (input.categoryIds.length > 0) {
+          await db.insert(productCategories).values(
+            input.categoryIds.map((categoryId) => ({
+              productId: created.id,
+              categoryId,
+            })),
+          );
+        }
         return created;
       }
     } catch (error: unknown) {
@@ -213,8 +257,9 @@ export async function createProduct(
 
 /**
  * Admin mutation to update product details.
- * - verifies the selected category exists
- * - updates title, tagline, description, imageKey, categoryId (slug is never changed)
+ * - verifies all selected categories exist
+ * - updates title, tagline, description, imageKey (slug is never changed)
+ * - synchronizes multiple category links in productCategories
  * - deletes old image from storage AFTER database update succeeds
  */
 export async function updateProduct(
@@ -222,14 +267,15 @@ export async function updateProduct(
 ): Promise<Product> {
   await requireAdmin();
 
-  const [category] = await db
-    .select({ id: categories.id })
-    .from(categories)
-    .where(eq(categories.id, input.categoryId))
-    .limit(1);
+  if (input.categoryIds.length > 0) {
+    const existingCats = await db
+      .select({ id: categories.id })
+      .from(categories)
+      .where(inArray(categories.id, input.categoryIds));
 
-  if (!category) {
-    throw new Error("Selected category does not exist.");
+    if (existingCats.length !== input.categoryIds.length) {
+      throw new Error("One or more selected categories do not exist.");
+    }
   }
 
   const [existing] = await db
@@ -252,13 +298,26 @@ export async function updateProduct(
       tagline: input.tagline,
       description: input.description,
       imageKey: input.imageKey,
-      categoryId: input.categoryId,
     })
     .where(eq(products.id, input.id))
     .returning();
 
   if (!updated) {
     throw new Error("Failed to update product.");
+  }
+
+  // Sync category associations
+  await db
+    .delete(productCategories)
+    .where(eq(productCategories.productId, input.id));
+
+  if (input.categoryIds.length > 0) {
+    await db.insert(productCategories).values(
+      input.categoryIds.map((categoryId) => ({
+        productId: input.id,
+        categoryId,
+      })),
+    );
   }
 
   // Delete previous image if image key was replaced
@@ -275,11 +334,14 @@ export async function updateProduct(
 
 /**
  * Admin mutation to delete a product.
- * - deletes row first, then deletes image from storage
+ * - deletes product_categories junction rows first
+ * - deletes row, then deletes image from storage
  * - storage failure does not fail the action
  */
 export async function deleteProduct(id: string): Promise<Product> {
   await requireAdmin();
+
+  await db.delete(productCategories).where(eq(productCategories.productId, id));
 
   const [deleted] = await db
     .delete(products)

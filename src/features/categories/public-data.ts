@@ -4,7 +4,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db/client";
 import type { PublicProduct } from "@/features/products/public-data";
-import { products } from "@/features/products/schema";
+import { productCategories, products } from "@/features/products/schema";
 import { CATEGORY_CACHE_TAGS } from "./constants";
 import { categories } from "./schema";
 
@@ -35,8 +35,8 @@ export async function getPublicCategories(): Promise<PublicCategory[]> {
       name: categories.name,
       imageKey: sql<
         string | null
-      >`COALESCE(${categories.imageKey}, (SELECT ${products.imageKey} FROM ${products} WHERE ${products.categoryId} = ${categories.id} AND ${products.published} = true ORDER BY ${products.sortOrder} ASC, ${products.createdAt} ASC, ${products.id} ASC LIMIT 1))`,
-      productCount: sql<number>`COALESCE((SELECT COUNT(*)::int FROM ${products} WHERE ${products.categoryId} = ${categories.id} AND ${products.published} = true), 0)`,
+      >`COALESCE(${categories.imageKey}, (SELECT ${products.imageKey} FROM ${products} JOIN ${productCategories} ON ${productCategories.productId} = ${products.id} WHERE ${productCategories.categoryId} = ${categories.id} AND ${products.published} = true ORDER BY ${products.sortOrder} ASC, ${products.createdAt} ASC, ${products.id} ASC LIMIT 1))`,
+      productCount: sql<number>`COALESCE((SELECT COUNT(DISTINCT ${productCategories.productId})::int FROM ${productCategories} JOIN ${products} ON ${products.id} = ${productCategories.productId} WHERE ${productCategories.categoryId} = ${categories.id} AND ${products.published} = true), 0)`,
     })
     .from(categories)
     .orderBy(
@@ -65,8 +65,8 @@ export async function getPublicCategoryBySlug(
       name: categories.name,
       imageKey: sql<
         string | null
-      >`COALESCE(${categories.imageKey}, (SELECT ${products.imageKey} FROM ${products} WHERE ${products.categoryId} = ${categories.id} AND ${products.published} = true ORDER BY ${products.sortOrder} ASC, ${products.createdAt} ASC, ${products.id} ASC LIMIT 1))`,
-      productCount: sql<number>`COALESCE((SELECT COUNT(*)::int FROM ${products} WHERE ${products.categoryId} = ${categories.id} AND ${products.published} = true), 0)`,
+      >`COALESCE(${categories.imageKey}, (SELECT ${products.imageKey} FROM ${products} JOIN ${productCategories} ON ${productCategories.productId} = ${products.id} WHERE ${productCategories.categoryId} = ${categories.id} AND ${products.published} = true ORDER BY ${products.sortOrder} ASC, ${products.createdAt} ASC, ${products.id} ASC LIMIT 1))`,
+      productCount: sql<number>`COALESCE((SELECT COUNT(DISTINCT ${productCategories.productId})::int FROM ${productCategories} JOIN ${products} ON ${products.id} = ${productCategories.productId} WHERE ${productCategories.categoryId} = ${categories.id} AND ${products.published} = true), 0)`,
     })
     .from(categories)
     .where(eq(categories.slug, slug))
@@ -95,8 +95,12 @@ export async function getPublishedProductsForCategory(
       imageKey: products.imageKey,
     })
     .from(products)
+    .innerJoin(productCategories, eq(products.id, productCategories.productId))
     .where(
-      and(eq(products.categoryId, categoryId), eq(products.published, true)),
+      and(
+        eq(productCategories.categoryId, categoryId),
+        eq(products.published, true),
+      ),
     )
     .orderBy(
       asc(products.sortOrder),

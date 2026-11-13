@@ -8,6 +8,14 @@ export const productCategoryIdSchema = z
   .string()
   .uuid("Please select a category.");
 
+export const productCategoryIdsSchema = z
+  .array(z.string().uuid("Invalid category ID format."))
+  .min(1, "Please select at least one category.")
+  .refine(
+    (ids) => new Set(ids).size === ids.length,
+    "Category IDs must all be unique.",
+  );
+
 export const productTitleSchema = z
   .string()
   .trim()
@@ -45,24 +53,81 @@ export const productImageKeySchema = z
     "Image must be an uploaded file in the products folder.",
   );
 
-export const createProductSchema = z.object({
-  title: productTitleSchema,
-  tagline: productTaglineSchema,
-  description: productDescriptionSchema,
-  imageKey: productImageKeySchema,
-  categoryId: productCategoryIdSchema,
-});
+export const createProductSchema = z
+  .object({
+    title: productTitleSchema,
+    tagline: productTaglineSchema,
+    description: productDescriptionSchema,
+    imageKey: productImageKeySchema,
+    categoryIds: z
+      .array(z.string().uuid("Invalid category ID format."))
+      .optional(),
+    categoryId: z.string().uuid().optional(),
+  })
+  .refine(
+    (data) =>
+      (Array.isArray(data.categoryIds) && data.categoryIds.length > 0) ||
+      Boolean(data.categoryId),
+    {
+      message: "Please select at least one category.",
+      path: ["categoryIds"],
+    },
+  )
+  .transform((data) => {
+    const ids =
+      data.categoryIds && data.categoryIds.length > 0
+        ? data.categoryIds
+        : data.categoryId
+          ? [data.categoryId]
+          : [];
+    return {
+      title: data.title,
+      tagline: data.tagline,
+      description: data.description,
+      imageKey: data.imageKey,
+      categoryIds: Array.from(new Set(ids)),
+    };
+  });
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 
-export const updateProductSchema = z.object({
-  id: productIdSchema,
-  title: productTitleSchema,
-  tagline: productTaglineSchema,
-  description: productDescriptionSchema,
-  imageKey: productImageKeySchema,
-  categoryId: productCategoryIdSchema,
-});
+export const updateProductSchema = z
+  .object({
+    id: productIdSchema,
+    title: productTitleSchema,
+    tagline: productTaglineSchema,
+    description: productDescriptionSchema,
+    imageKey: productImageKeySchema,
+    categoryIds: z
+      .array(z.string().uuid("Invalid category ID format."))
+      .optional(),
+    categoryId: z.string().uuid().optional(),
+  })
+  .refine(
+    (data) =>
+      (Array.isArray(data.categoryIds) && data.categoryIds.length > 0) ||
+      Boolean(data.categoryId),
+    {
+      message: "Please select at least one category.",
+      path: ["categoryIds"],
+    },
+  )
+  .transform((data) => {
+    const ids =
+      data.categoryIds && data.categoryIds.length > 0
+        ? data.categoryIds
+        : data.categoryId
+          ? [data.categoryId]
+          : [];
+    return {
+      id: data.id,
+      title: data.title,
+      tagline: data.tagline,
+      description: data.description,
+      imageKey: data.imageKey,
+      categoryIds: Array.from(new Set(ids)),
+    };
+  });
 
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
 

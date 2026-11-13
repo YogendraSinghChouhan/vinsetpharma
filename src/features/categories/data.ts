@@ -4,7 +4,7 @@ import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { buildReorderStatement } from "@/db/reorder";
 import { requireAdmin } from "@/features/auth/data";
-import { products } from "@/features/products/schema";
+import { productCategories } from "@/features/products/schema";
 import { deleteImage } from "@/features/storage/server/service";
 import { type Category, categories } from "./schema";
 import { isUniqueViolation, MAX_SLUG_RETRY_ATTEMPTS, slugify } from "./slug";
@@ -46,7 +46,7 @@ export async function listCategories(): Promise<CategoryWithProductCount[]> {
       sortOrder: categories.sortOrder,
       createdAt: categories.createdAt,
       updatedAt: categories.updatedAt,
-      productCount: sql<number>`COALESCE((SELECT COUNT(*)::int FROM ${products} WHERE ${products.categoryId} = ${categories.id}), 0)`,
+      productCount: sql<number>`COALESCE((SELECT COUNT(DISTINCT ${productCategories.productId})::int FROM ${productCategories} WHERE ${productCategories.categoryId} = ${categories.id}), 0)`,
     })
     .from(categories)
     .orderBy(
@@ -188,9 +188,9 @@ export async function deleteCategory(id: string): Promise<Category> {
   await requireAdmin();
 
   const [referencingProduct] = await db
-    .select({ id: products.id })
-    .from(products)
-    .where(eq(products.categoryId, id))
+    .select({ productId: productCategories.productId })
+    .from(productCategories)
+    .where(eq(productCategories.categoryId, id))
     .limit(1);
 
   if (referencingProduct) {

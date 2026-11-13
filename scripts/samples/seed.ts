@@ -31,7 +31,9 @@ if (appUrlHost !== "localhost" && appUrlHost !== "127.0.0.1") {
 
 const { db } = await import("@/db/client");
 const { categories } = await import("@/features/categories/schema");
-const { products } = await import("@/features/products/schema");
+const { products, productCategories } = await import(
+  "@/features/products/schema"
+);
 const { posts } = await import("@/features/blogs/schema");
 const { media } = await import("@/features/media/schema");
 const { heroSlides } = await import("@/features/hero/schema");
@@ -39,7 +41,7 @@ const { sanitizeContent } = await import("@/features/blogs/sanitize");
 const { s3Client } = await import("@/features/storage/server/client");
 const { deleteImage } = await import("@/features/storage/server/service");
 const { PutObjectCommand } = await import("@aws-sdk/client-s3");
-const { desc, eq } = await import("drizzle-orm");
+const { and, desc, eq } = await import("drizzle-orm");
 const { MEDIA_MAX_ITEMS } = await import("@/features/media/constants");
 const {
   SAMPLE_CATEGORIES,
@@ -122,12 +124,11 @@ for (const sampleCategory of SAMPLE_CATEGORIES) {
   }
 }
 
-// 2. SEED PRODUCTS (Idempotent: insert missing, reassign categoryId by map if null or different)
+// 2. SEED PRODUCTS (Idempotent: insert missing, link categories)
 const existingProductRows = await db
   .select({
     id: products.id,
     slug: products.slug,
-    categoryId: products.categoryId,
   })
   .from(products);
 const existingProductsBySlug = new Map(
@@ -155,13 +156,27 @@ for (const sampleProduct of SAMPLE_PRODUCTS) {
 
   const existing = existingProductsBySlug.get(sampleProduct.slug);
   if (existing) {
-    // If product already exists with a null or different category, link to target category
-    if (targetCategoryId && existing.categoryId !== targetCategoryId) {
-      await db
-        .update(products)
-        .set({ categoryId: targetCategoryId })
-        .where(eq(products.id, existing.id));
-      productsAssigned++;
+    if (targetCategoryId) {
+      const [existingLink] = await db
+        .select({ categoryId: productCategories.categoryId })
+        .from(productCategories)
+        .where(
+          and(
+            eq(productCategories.productId, existing.id),
+            eq(productCategories.categoryId, targetCategoryId),
+          ),
+        )
+        .limit(1);
+
+      if (!existingLink) {
+        await db.insert(productCategories).values({
+          productId: existing.id,
+          categoryId: targetCategoryId,
+        });
+        productsAssigned++;
+      } else {
+        productsSkipped++;
+      }
     } else {
       productsSkipped++;
     }
@@ -198,17 +213,26 @@ for (const sampleProduct of SAMPLE_PRODUCTS) {
 
   // Insert product directly via Drizzle
   const isFeatured = FEATURED_SAMPLE_PRODUCT_SLUGS.includes(sampleProduct.slug);
-  await db.insert(products).values({
-    title: sampleProduct.title,
-    slug: sampleProduct.slug,
-    tagline: sampleProduct.tagline,
-    description: sampleProduct.description,
-    imageKey,
-    categoryId: targetCategoryId,
-    sortOrder: currentSortOrder,
-    published: true,
-    featured: isFeatured,
-  });
+  const [createdProduct] = await db
+    .insert(products)
+    .values({
+      title: sampleProduct.title,
+      slug: sampleProduct.slug,
+      tagline: sampleProduct.tagline,
+      description: sampleProduct.description,
+      imageKey,
+      sortOrder: currentSortOrder,
+      published: true,
+      featured: isFeatured,
+    })
+    .returning({ id: products.id });
+
+  if (createdProduct && targetCategoryId) {
+    await db.insert(productCategories).values({
+      productId: createdProduct.id,
+      categoryId: targetCategoryId,
+    });
+  }
 
   productsCreated++;
 }
@@ -309,9 +333,9 @@ for (const legacySlug of LEGACY_SAMPLE_CATEGORY_SLUGS) {
   }
 
   const [referencingProduct] = await db
-    .select({ id: products.id })
-    .from(products)
-    .where(eq(products.categoryId, legacyCategory.id))
+    .select({ productId: productCategories.productId })
+    .from(productCategories)
+    .where(eq(productCategories.categoryId, legacyCategory.id))
     .limit(1);
 
   if (!referencingProduct) {

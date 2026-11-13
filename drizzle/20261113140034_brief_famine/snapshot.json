@@ -1,0 +1,349 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "02b8b4dc-e9cc-455a-ab4c-1376cca0518a",
+  "prevIds": [
+    "c59e51cb-0aaf-4c80-b3d1-3eec8c6701dc"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_categories"
+      ],
+      "writes": [
+        "s|tbl|public.product_categories",
+        "n|tbl|public.product_categories",
+        "e|tbl|public.product_categories",
+        "n|rel|public.product_categories",
+        "n|type|public.product_categories",
+        "n|rel|public.product_categories_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_category_id_categories_id_fkey",
+        "n|fk|public.products.products_category_id_categories_id_fkey",
+        "e|fk|public.products.products_category_id_categories_id_fkey",
+        "n|con|public.products.products_category_id_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "e|col|public.products.category_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "products",
+        "products_category_published_sort_order_idx"
+      ],
+      "writes": [
+        "s|idx|public.products_category_published_sort_order_idx",
+        "n|idx|public.products_category_published_sort_order_idx",
+        "e|idx|public.products_category_published_sort_order_idx",
+        "n|rel|public.products_category_published_sort_order_idx"
+      ],
+      "reads": [
+        "e|tbl|public.products",
+        "n|sch|public",
+        "e|col|public.products.category_id",
+        "e|col|public.products.published",
+        "e|col|public.products.sort_order"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "category_id"
+      ],
+      "writes": [
+        "s|col|public.products.category_id",
+        "n|col|public.products.category_id",
+        "e|col|public.products.category_id"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_categories",
+        "product_categories_product_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.product_categories_product_id_idx",
+        "n|idx|public.product_categories_product_id_idx",
+        "e|idx|public.product_categories_product_id_idx",
+        "n|rel|public.product_categories_product_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.product_categories",
+        "n|sch|public",
+        "n|col|public.product_categories.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_categories",
+        "product_categories_category_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.product_categories_category_id_idx",
+        "n|idx|public.product_categories_category_id_idx",
+        "e|idx|public.product_categories_category_id_idx",
+        "n|rel|public.product_categories_category_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.product_categories",
+        "n|sch|public",
+        "n|col|public.product_categories.category_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_categories"
+      ],
+      "writes": [
+        "s|fk|public.product_categories.product_categories_product_id_products_id_fkey",
+        "n|fk|public.product_categories.product_categories_product_id_products_id_fkey",
+        "e|fk|public.product_categories.product_categories_product_id_products_id_fkey",
+        "n|con|public.product_categories.product_categories_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_categories",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.product_categories.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_categories"
+      ],
+      "writes": [
+        "s|fk|public.product_categories.product_categories_category_id_categories_id_fkey",
+        "n|fk|public.product_categories.product_categories_category_id_categories_id_fkey",
+        "e|fk|public.product_categories.product_categories_category_id_categories_id_fkey",
+        "n|con|public.product_categories.product_categories_category_id_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_categories",
+        "n|sch|public",
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|col|public.product_categories.category_id",
+        "n|col|public.categories.id",
+        "e|uniqueness|public.categories.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_categories",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_categories",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_categories",
+        "name": "category_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_categories",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_categories",
+        "name": "product_categories_product_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_categories",
+        "name": "product_categories_category_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "category_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_categories",
+        "name": "product_categories_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_categories",
+        "name": "product_categories_category_id_categories_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "category_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "categories",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_categories",
+        "name": "product_categories_pkey",
+        "columns": [
+          "product_id",
+          "category_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"category_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"products_category_published_sort_order_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"products\",\"products_category_id_categories_id_fkey\"]"
+    }
+  ]
+}

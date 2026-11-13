@@ -29,7 +29,9 @@ if (appUrlHost !== "localhost" && appUrlHost !== "127.0.0.1") {
 
 const { db } = await import("@/db/client");
 const { categories } = await import("@/features/categories/schema");
-const { products } = await import("@/features/products/schema");
+const { products, productCategories } = await import(
+  "@/features/products/schema"
+);
 const { posts } = await import("@/features/blogs/schema");
 const { media } = await import("@/features/media/schema");
 const { heroSlides } = await import("@/features/hero/schema");
@@ -137,9 +139,9 @@ const keptCategories: Array<{
 
 for (const category of existingCategories) {
   const referencingProducts = await db
-    .select({ id: products.id })
-    .from(products)
-    .where(eq(products.categoryId, category.id));
+    .select({ productId: productCategories.productId })
+    .from(productCategories)
+    .where(eq(productCategories.categoryId, category.id));
 
   if (referencingProducts.length === 0) {
     await db.delete(categories).where(eq(categories.id, category.id));
