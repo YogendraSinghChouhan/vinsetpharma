@@ -69,6 +69,7 @@ async function ProductsCatalog({ page }: { page: number }) {
 
   return (
     <>
+      <h2 className="sr-only">Product range</h2>
       <ProductGrid products={items} />
       <ProductsPagination currentPage={page} totalPages={totalPages} />
     </>

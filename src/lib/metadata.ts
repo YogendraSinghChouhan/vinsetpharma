@@ -8,6 +8,7 @@ type PageMetadataInput = {
   image?: string;
   type?: "website" | "article";
   publishedTime?: string;
+  modifiedTime?: string;
 };
 
 export function createPageMetadata({
@@ -17,6 +18,7 @@ export function createPageMetadata({
   image,
   type = "website",
   publishedTime,
+  modifiedTime,
 }: PageMetadataInput): Metadata {
   const ogTitle = typeof title === "string" ? title : title.absolute;
 
@@ -33,7 +35,8 @@ export function createPageMetadata({
       siteName: SITE_NAME,
       locale: "en_US",
       type,
-      ...(publishedTime ? { publishedTime } : {}),
+      ...(type === "article" && publishedTime ? { publishedTime } : {}),
+      ...(type === "article" && modifiedTime ? { modifiedTime } : {}),
       ...(image ? { images: [{ url: image }] } : {}),
     },
     twitter: {

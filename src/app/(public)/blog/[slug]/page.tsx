@@ -65,6 +65,9 @@ export async function generateMetadata({ params }: BlogPostPageProps) {
     publishedTime: post.publishedAt
       ? new Date(post.publishedAt).toISOString()
       : undefined,
+    modifiedTime: post.updatedAt
+      ? new Date(post.updatedAt).toISOString()
+      : undefined,
   });
 }
 

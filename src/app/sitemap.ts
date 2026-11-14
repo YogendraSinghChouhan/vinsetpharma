@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { env } from "@/config/env";
 import { ROUTES } from "@/config/site";
 import { getPublishedPostsForSitemap } from "@/features/blogs/public-data";
+import { getPublishedCategorySlugs } from "@/features/categories/public-data";
 import { getPublishedProductsForSitemap } from "@/features/products/public-data";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -28,6 +29,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${baseUrl}${ROUTES.blog}`,
     },
     {
+      url: `${baseUrl}${ROUTES.media}`,
+    },
+    {
       url: `${baseUrl}${ROUTES.privacyPolicy}`,
     },
     {
@@ -36,7 +40,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   // Published products
-  const products = await getPublishedProductsForSitemap();
+  const [products, posts, categorySlugs] = await Promise.all([
+    getPublishedProductsForSitemap(),
+    getPublishedPostsForSitemap(),
+    getPublishedCategorySlugs(),
+  ]);
   const productRoutes: MetadataRoute.Sitemap = products
     .filter((p) => p.slug && p.slug !== "__placeholder__")
     .map((p) => ({
@@ -45,7 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
 
   // Published blog posts
-  const posts = await getPublishedPostsForSitemap();
+
   const postRoutes: MetadataRoute.Sitemap = posts
     .filter((p) => p.slug && p.slug !== "__placeholder__")
     .map((p) => ({
@@ -53,5 +61,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: p.updatedAt,
     }));
 
-  return [...staticRoutes, ...productRoutes, ...postRoutes];
+  const categoryRoutes: MetadataRoute.Sitemap = categorySlugs
+    .filter((slug) => slug && slug !== "__placeholder__")
+    .map((slug) => ({
+      url: `${baseUrl}${ROUTES.categoryDetail(slug)}`,
+    }));
+
+  return [...staticRoutes, ...categoryRoutes, ...productRoutes, ...postRoutes];
 }

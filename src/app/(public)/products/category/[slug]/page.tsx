@@ -27,11 +27,7 @@ export async function generateMetadata({
   const category = await getPublicCategoryBySlug(slug);
 
   if (!category) {
-    return createPageMetadata({
-      title: "Category Not Found",
-      description: "The requested product category could not be found.",
-      path: `${ROUTES.products}/category/${slug}`,
-    });
+    notFound();
   }
 
   return createPageMetadata({
@@ -73,7 +69,10 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
             </p>
           </div>
         ) : (
-          <ProductGrid products={products} />
+          <>
+            <h2 className="sr-only">Products in {category.name}</h2>
+            <ProductGrid products={products} />
+          </>
         )}
       </div>
     </>

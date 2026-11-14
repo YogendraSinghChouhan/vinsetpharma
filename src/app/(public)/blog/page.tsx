@@ -75,6 +75,7 @@ async function BlogCatalog({ page }: { page: number }) {
 
   return (
     <>
+      <h2 className="sr-only">Articles</h2>
       <BlogGrid posts={publicItems} />
       <BlogPagination currentPage={page} totalPages={totalPages} />
     </>
