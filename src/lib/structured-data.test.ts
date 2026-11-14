@@ -1,9 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import {
-  buildTelHref,
-  legalName,
-  SITE_NAME,
-} from "@/config/site";
+import { buildTelHref, legalName, SITE_NAME } from "@/config/site";
 import {
   buildBlogPosting,
   buildBreadcrumbList,
@@ -119,7 +115,6 @@ describe("contact helpers", () => {
   it("buildTelHref produces valid tel: URL from E.164 phone string", () => {
     expect(buildTelHref("+919829437525")).toBe("tel:+919829437525");
   });
-
 });
 
 describe("JSON-LD serialization safety", () => {

@@ -1,29 +1,20 @@
 import { notFound } from "next/navigation";
-import { z } from "zod";
 import { ROUTES } from "@/config/site";
 import { BlogGrid } from "@/features/blogs/components/blog-grid";
 import { BlogPagination } from "@/features/blogs/components/blog-pagination";
 import { PUBLIC_POSTS_PAGE_SIZE } from "@/features/blogs/constants";
-import { isSuitableForPublicCopy } from "@/features/blogs/public-copy";
-import { getPublishedPostsPage } from "@/features/blogs/public-data";
+import {
+  getPublishedPostsPage,
+  getPublishedPostsPageCount,
+} from "@/features/blogs/public-data";
 import { PageHeader } from "@/features/marketing/components/page-header";
 import { HOME_COPY } from "@/features/marketing/content";
 import { createPageMetadata } from "@/lib/metadata";
+import { parsePageParam } from "@/lib/pagination";
 
 type BlogPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
-
-function parsePageParam(rawPage: string | string[] | undefined): number {
-  if (rawPage === undefined) return 1;
-  const value = Array.isArray(rawPage) ? rawPage[0] : rawPage;
-  if (!value) return 1;
-  const result = z.coerce.number().int().positive().safeParse(value);
-  if (!result.success || String(result.data) !== value) {
-    return 1;
-  }
-  return result.data;
-}
 
 export const instant = false;
 
@@ -32,10 +23,9 @@ export async function generateMetadata({ searchParams }: BlogPageProps) {
   const page = parsePageParam(resolvedParams.page);
 
   if (page > 1) {
-    const { totalPages } = await getPublishedPostsPage({
-      page: 1,
-      pageSize: PUBLIC_POSTS_PAGE_SIZE,
-    });
+    const { totalPages } = await getPublishedPostsPageCount(
+      PUBLIC_POSTS_PAGE_SIZE,
+    );
     if (page > totalPages) {
       notFound();
     }
@@ -57,7 +47,7 @@ async function BlogCatalog({ page }: { page: number }) {
     pageSize: PUBLIC_POSTS_PAGE_SIZE,
   });
 
-  const publicItems = items.filter(isSuitableForPublicCopy);
+  const publicItems = items;
 
   if (publicItems.length === 0) {
     return (
@@ -88,10 +78,9 @@ export default async function BlogPage({ searchParams }: BlogPageProps) {
 
   // Validate page bounds BEFORE streaming begins so invalid pages yield a real HTTP 404
   if (page > 1) {
-    const { totalPages } = await getPublishedPostsPage({
-      page: 1,
-      pageSize: PUBLIC_POSTS_PAGE_SIZE,
-    });
+    const { totalPages } = await getPublishedPostsPageCount(
+      PUBLIC_POSTS_PAGE_SIZE,
+    );
     if (page > totalPages) {
       notFound();
     }

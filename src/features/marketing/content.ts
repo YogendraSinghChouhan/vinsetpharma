@@ -14,7 +14,6 @@ import {
 } from "@tabler/icons-react";
 import { legalName, ROUTES } from "@/config/site";
 
-
 const MISSION_STATEMENT =
   "We aim to connect healthcare professionals and trade partners with information about pharmaceutical products marketed under the Vinset name.";
 
@@ -93,7 +92,8 @@ export const HOME_COPY = {
 export const ABOUT = {
   header: {
     title: "About Vinset pharmaceuticals",
-    tagline: "Committed to healthcare. Focused on product information. Driven by relationships.",
+    tagline:
+      "Committed to healthcare. Focused on product information. Driven by relationships.",
     intro: `${legalName} is a pharmaceutical marketing company.`,
   },
   introduction: {
@@ -286,7 +286,8 @@ export const WHY_US = {
   ],
   expectations: {
     heading: "What to Expect",
-    subheading: "Communication, clarity, consistency and follow-up shape our approach.",
+    subheading:
+      "Communication, clarity, consistency and follow-up shape our approach.",
     items: [
       {
         title: "Communication",

@@ -56,7 +56,7 @@ export function Logo({
       <Image
         src={logoImage}
         alt={SITE_NAME}
-        priority={priority}
+        preload={priority}
         width={size === "small" ? 110 : 220}
         height={size === "small" ? 38 : 76}
         className={cn(

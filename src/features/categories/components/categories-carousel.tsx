@@ -24,12 +24,12 @@ export function CategoriesCarousel({ categories }: CategoriesCarouselProps) {
       <div className="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1.55fr)_minmax(280px,0.75fr)] lg:gap-16">
         <div className="order-last min-w-0 lg:order-first">
           <CarouselContent className="-ml-4 py-2">
-            {categories.map((category, index) => (
+            {categories.map((category) => (
               <CarouselItem
                 key={category.id}
                 className="basis-[88%] pl-4 sm:basis-1/2"
               >
-                <CategoryCard category={category} priority={index < 2} />
+                <CategoryCard category={category} />
               </CarouselItem>
             ))}
           </CarouselContent>

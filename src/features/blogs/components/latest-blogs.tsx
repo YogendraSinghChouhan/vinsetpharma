@@ -4,16 +4,14 @@ import { Container } from "@/components/layout/container";
 import { CarouselItem } from "@/components/ui/carousel";
 import { ROUTES } from "@/config/site";
 import { HOME_COPY } from "@/features/marketing/content";
+import { IMAGE_SIZES } from "@/features/storage/image-config";
 import { HOME_LATEST_POSTS_LIMIT } from "../constants";
-import { isSuitableForPublicCopy } from "../public-copy";
 import { getLatestPosts } from "../public-data";
 import { BlogCard } from "./blog-card";
 import { BlogCarousel } from "./blog-carousel";
 
 export async function LatestBlogsSection() {
-  const posts = (await getLatestPosts(HOME_LATEST_POSTS_LIMIT)).filter(
-    isSuitableForPublicCopy,
-  );
+  const posts = await getLatestPosts(HOME_LATEST_POSTS_LIMIT);
 
   if (posts.length === 0) {
     return null;
@@ -42,7 +40,7 @@ export async function LatestBlogsSection() {
                 className="pl-4 sm:pl-6 basis-full sm:basis-1/2 lg:basis-1/3"
               >
                 <div className="h-full">
-                  <BlogCard post={post} priority={index < 3} />
+                  <BlogCard post={post} sizes={IMAGE_SIZES.carouselCard} />
                 </div>
               </CarouselItem>
             ))}

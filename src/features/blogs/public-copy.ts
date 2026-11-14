@@ -1,6 +1,6 @@
 import type { PublicPost } from "./public-data";
 
-const UNSUITABLE_PUBLIC_COPY = [
+export const UNSUITABLE_PUBLIC_COPY = [
   /\bGMP\b/,
   /\bWHO\b/,
   /\bISO\b/,

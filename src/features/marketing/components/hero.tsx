@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Container } from "@/components/layout/container";
 import { HeroSlideshow } from "@/features/hero/components/hero-slideshow";
 import { getHeroSlides } from "@/features/hero/public-data";
+import { IMAGE_SIZES } from "@/features/storage/image-config";
 import { HERO } from "../content";
 import { HOME_IMAGES } from "../images";
 
@@ -70,8 +71,8 @@ export async function Hero() {
                     src={heroImage.src}
                     alt={heroImage.alt}
                     fill
-                    priority
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 85vw, 560px"
+                    preload
+                    sizes={IMAGE_SIZES.hero}
                     className="h-full w-full object-cover object-right sm:object-center transition-transform duration-700 hover:scale-[1.02]"
                   />
                 ) : null}

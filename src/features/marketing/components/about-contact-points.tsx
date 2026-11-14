@@ -48,7 +48,6 @@ export function AboutContactPoints() {
                     {address.text}
                   </p>
                 </div>
-
               </div>
             ))}
           </div>

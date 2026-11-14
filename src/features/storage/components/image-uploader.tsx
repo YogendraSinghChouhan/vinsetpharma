@@ -11,6 +11,10 @@ import Image from "next/image";
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  IMAGE_SIZES,
+  IMMUTABLE_ASSET_CACHE_CONTROL,
+} from "@/features/storage/image-config";
 import { cn } from "@/lib/utils";
 import { requestImageUpload } from "../actions";
 import {
@@ -20,6 +24,7 @@ import {
   type UploadPurpose,
 } from "../constants";
 import { getImageUrl } from "../image-url";
+import { prepareImage } from "../prepare-image";
 
 export interface ImageUploaderProps {
   value: string | null;
@@ -101,11 +106,12 @@ export function ImageUploader({
     setIsUploading(true);
 
     try {
-      // 1. Request presigned upload URL via server action
+      const { file: prepared } = await prepareImage(file);
+      // 1. Request presigned upload URL for the normalized file.
       const uploadRequest = await requestImageUpload({
         purpose,
-        contentType: file.type,
-        size: file.size,
+        contentType: prepared.type,
+        size: prepared.size,
       });
 
       if (!uploadRequest.success) {
@@ -118,9 +124,10 @@ export function ImageUploader({
       const uploadResponse = await fetch(uploadUrl, {
         method: "PUT",
         headers: {
-          "Content-Type": file.type,
+          "Content-Type": prepared.type,
+          "Cache-Control": IMMUTABLE_ASSET_CACHE_CONTROL,
         },
-        body: file,
+        body: prepared,
       });
 
       if (!uploadResponse.ok) {
@@ -241,7 +248,7 @@ export function ImageUploader({
               src={previewUrl}
               alt="Current image preview"
               fill
-              sizes="(max-width: 640px) 100vw, 448px"
+              sizes={IMAGE_SIZES.uploadPreview}
               className={cn(
                 purpose === "blogs"
                   ? "object-cover rounded-lg"

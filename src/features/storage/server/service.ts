@@ -14,6 +14,7 @@ import {
   MEDIA_PRESIGNED_EXPIRY_SECONDS,
   PRESIGNED_URL_EXPIRY_SECONDS,
 } from "../constants";
+import { IMMUTABLE_ASSET_CACHE_CONTROL } from "../image-config";
 import { getImageUrl } from "../image-url";
 import type { UploadRequestInput } from "../schema";
 import { s3Client } from "./client";
@@ -50,6 +51,7 @@ export async function createUploadUrl(
     Key: key,
     ContentType: input.contentType,
     ContentLength: input.size,
+    CacheControl: IMMUTABLE_ASSET_CACHE_CONTROL,
   });
 
   const uploadUrl = await getSignedUrl(s3Client, command, {

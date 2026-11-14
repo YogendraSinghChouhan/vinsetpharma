@@ -25,44 +25,13 @@ export interface SlideDecisionInput {
  * - Skips failed slides automatically.
  * - Waits (returns null) if the immediately next eligible slide is not yet loaded and decoded.
  */
-export function computeNextSlideIndex({
-  currentIndex,
-  slideCount,
-  loadedIndices,
-  failedIndices,
-  isPaused,
-  isHidden,
-  prefersReducedMotion,
-}: SlideDecisionInput): number | null {
-  if (slideCount <= 1) {
-    return null;
-  }
-
-  if (isPaused || isHidden || prefersReducedMotion) {
-    return null;
-  }
-
-  const loadedSet = new Set(loadedIndices);
-  const failedSet = new Set(failedIndices);
-
-  for (let offset = 1; offset < slideCount; offset++) {
-    const candidate = (currentIndex + offset) % slideCount;
-
-    // Skip permanently failed slides
-    if (failedSet.has(candidate)) {
-      continue;
-    }
-
-    // Next slide must be loaded and decoded before rotation begins
-    if (loadedSet.has(candidate)) {
-      return candidate;
-    }
-
-    // Next candidate in sequence is not loaded yet -> wait
-    return null;
-  }
-
-  return null;
+export function computeNextSlideIndex(
+  input: SlideDecisionInput,
+): number | null {
+  const candidate = getNextSlideToPrepare(input);
+  return candidate !== null && input.loadedIndices.includes(candidate)
+    ? candidate
+    : null;
 }
 
 /**
@@ -77,4 +46,22 @@ export function getSlideTransformOrigin(focus: HeroSlideFocus): string {
     default:
       return "50% 50%";
   }
+}
+
+/** Chooses the next eligible image without requiring it to be loaded yet. */
+export function getNextSlideToPrepare({
+  currentIndex,
+  slideCount,
+  failedIndices,
+  isPaused,
+  isHidden,
+  prefersReducedMotion,
+}: Omit<SlideDecisionInput, "loadedIndices">): number | null {
+  if (slideCount <= 1 || isPaused || isHidden || prefersReducedMotion)
+    return null;
+  for (let offset = 1; offset < slideCount; offset++) {
+    const candidate = (currentIndex + offset) % slideCount;
+    if (!failedIndices.includes(candidate)) return candidate;
+  }
+  return null;
 }

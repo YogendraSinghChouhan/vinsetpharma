@@ -1,28 +1,20 @@
 import { notFound } from "next/navigation";
-import { z } from "zod";
 import { ROUTES } from "@/config/site";
 import { PageHeader } from "@/features/marketing/components/page-header";
 import { PAGE_META } from "@/features/marketing/content";
 import { ProductGrid } from "@/features/products/components/product-grid";
 import { ProductsPagination } from "@/features/products/components/products-pagination";
 import { PUBLIC_PRODUCTS_PAGE_SIZE } from "@/features/products/constants";
-import { getPublishedProductsPage } from "@/features/products/public-data";
+import {
+  getPublishedProductsPage,
+  getPublishedProductsPageCount,
+} from "@/features/products/public-data";
 import { createPageMetadata } from "@/lib/metadata";
+import { parsePageParam } from "@/lib/pagination";
 
 type ProductsPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
-
-function parsePageParam(rawPage: string | string[] | undefined): number {
-  if (rawPage === undefined) return 1;
-  const value = Array.isArray(rawPage) ? rawPage[0] : rawPage;
-  if (!value) return 1;
-  const result = z.coerce.number().int().positive().safeParse(value);
-  if (!result.success || String(result.data) !== value) {
-    return 1;
-  }
-  return result.data;
-}
 
 export const instant = false;
 
@@ -31,10 +23,9 @@ export async function generateMetadata({ searchParams }: ProductsPageProps) {
   const page = parsePageParam(resolvedParams.page);
 
   if (page > 1) {
-    const { totalPages } = await getPublishedProductsPage({
-      page: 1,
-      pageSize: PUBLIC_PRODUCTS_PAGE_SIZE,
-    });
+    const { totalPages } = await getPublishedProductsPageCount(
+      PUBLIC_PRODUCTS_PAGE_SIZE,
+    );
     if (page > totalPages) {
       notFound();
     }
@@ -84,10 +75,9 @@ export default async function ProductsPage({
 
   // Validate page bounds BEFORE streaming begins so invalid pages yield a real HTTP 404
   if (page > 1) {
-    const { totalPages } = await getPublishedProductsPage({
-      page: 1,
-      pageSize: PUBLIC_PRODUCTS_PAGE_SIZE,
-    });
+    const { totalPages } = await getPublishedProductsPageCount(
+      PUBLIC_PRODUCTS_PAGE_SIZE,
+    );
     if (page > totalPages) {
       notFound();
     }

@@ -12,6 +12,8 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { IMMUTABLE_ASSET_CACHE_CONTROL } from "@/features/storage/image-config";
+import { prepareImage } from "@/features/storage/prepare-image";
 import { createMediaItems, requestMediaUpload } from "../actions";
 import { MEDIA_MAX_BATCH_SIZE } from "../constants";
 import type { Media } from "../schema";
@@ -108,6 +110,7 @@ export function MediaUploadArea({
 
         xhr.open("PUT", url);
         xhr.setRequestHeader("Content-Type", contentType);
+        xhr.setRequestHeader("Cache-Control", IMMUTABLE_ASSET_CACHE_CONTROL);
         xhr.send(blob);
       });
 
@@ -115,32 +118,6 @@ export function MediaUploadArea({
         promise,
         abort: () => xhr.abort(),
       };
-    },
-    [],
-  );
-
-  // Extract dimensions for image
-  const extractImageMetadata = useCallback(
-    async (file: File): Promise<{ width: number; height: number }> => {
-      if ("createImageBitmap" in window) {
-        const bitmap = await createImageBitmap(file);
-        const { width, height } = bitmap;
-        bitmap.close();
-        return { width, height };
-      }
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        const url = URL.createObjectURL(file);
-        img.onload = () => {
-          URL.revokeObjectURL(url);
-          resolve({ width: img.naturalWidth, height: img.naturalHeight });
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-          reject(new Error("Failed to load image. The file may be corrupt."));
-        };
-        img.src = url;
-      });
     },
     [],
   );
@@ -277,13 +254,17 @@ export function MediaUploadArea({
       try {
         if (item.type === "image") {
           // 1. Image metadata
-          const { width, height } = await extractImageMetadata(item.file);
+          const {
+            file: prepared,
+            width,
+            height,
+          } = await prepareImage(item.file);
 
           // 2. Request presigned upload URL
           updateItem(item.id, { status: "uploading", progress: 15 });
           const uploadRes = await requestMediaUpload({
-            contentType: item.file.type,
-            size: item.file.size,
+            contentType: prepared.type,
+            size: prepared.size,
           });
 
           if (!uploadRes.success) {
@@ -295,8 +276,8 @@ export function MediaUploadArea({
           // 3. XHR PUT to storage
           const xhrControl = uploadViaXhr({
             url: uploadUrl,
-            blob: item.file,
-            contentType: item.file.type,
+            blob: prepared,
+            contentType: prepared.type,
             onProgress: (pct) => {
               // Scale progress between 20% and 90%
               updateItem(item.id, {
@@ -339,10 +320,14 @@ export function MediaUploadArea({
 
           updateItem(item.id, { status: "uploading", progress: 10 });
 
+          const { file: preparedPoster } = await prepareImage(
+            new File([posterBlob], "poster.jpg", { type: "image/jpeg" }),
+          );
+
           // 2. Request presigned URL for poster
           const posterUploadRes = await requestMediaUpload({
-            contentType: "image/jpeg",
-            size: posterBlob.size,
+            contentType: preparedPoster.type,
+            size: preparedPoster.size,
           });
 
           if (!posterUploadRes.success) {
@@ -352,8 +337,8 @@ export function MediaUploadArea({
           // 3. Upload poster
           const posterXhr = uploadViaXhr({
             url: posterUploadRes.data.uploadUrl,
-            blob: posterBlob,
-            contentType: "image/jpeg",
+            blob: preparedPoster,
+            contentType: preparedPoster.type,
             onProgress: () => {},
           });
           updateItem(item.id, { abortFn: posterXhr.abort });
@@ -422,13 +407,7 @@ export function MediaUploadArea({
         });
       }
     },
-    [
-      extractImageMetadata,
-      extractVideoMetadataAndPoster,
-      uploadViaXhr,
-      updateItem,
-      onItemsCreated,
-    ],
+    [extractVideoMetadataAndPoster, uploadViaXhr, updateItem, onItemsCreated],
   );
 
   // Queue orchestrator with concurrency (3 photos, 1 video)

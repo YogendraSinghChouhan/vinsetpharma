@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
-import type { PublicProduct } from "../public-data";
+import type { PublicProductSummary } from "../public-data";
 import { ProductCard } from "./product-card";
 
 type ProductGridProps = {
-  products: PublicProduct[];
+  products: PublicProductSummary[];
   className?: string;
   priorityFirstRow?: boolean;
 };
@@ -11,7 +11,7 @@ type ProductGridProps = {
 export function ProductGrid({
   products,
   className,
-  priorityFirstRow = true,
+  priorityFirstRow = false,
 }: ProductGridProps) {
   return (
     <div

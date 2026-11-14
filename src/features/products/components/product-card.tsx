@@ -3,9 +3,10 @@ import Link from "next/link";
 import { BlisterPocket } from "@/components/brand/blister-pocket";
 import { SHOWCASE_CARD_STYLES } from "@/components/brand/showcase-card";
 import { ROUTES } from "@/config/site";
+import { IMAGE_SIZES } from "@/features/storage/image-config";
 import { getImageUrl } from "@/features/storage/image-url";
 import { cn } from "@/lib/utils";
-import type { PublicProduct } from "../public-data";
+import type { PublicProductSummary } from "../public-data";
 
 export type ProductCardViewProps = {
   href?: string;
@@ -57,8 +58,8 @@ export function ProductCardView({
             src={imageUrl}
             alt={title || "Product image"}
             fill
-            priority={priority}
-            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            preload={priority}
+            sizes={isLarge ? IMAGE_SIZES.featuredProduct : IMAGE_SIZES.card}
             className={SHOWCASE_CARD_STYLES.image}
           />
         ) : (
@@ -98,7 +99,12 @@ export function ProductCardView({
 
   if (href) {
     return (
-      <Link href={href} aria-label={title} className={containerClasses}>
+      <Link
+        prefetch={false}
+        href={href}
+        aria-label={title}
+        className={containerClasses}
+      >
         {content}
       </Link>
     );
@@ -108,7 +114,7 @@ export function ProductCardView({
 }
 
 export type ProductCardProps = {
-  product: PublicProduct;
+  product: PublicProductSummary;
   priority?: boolean;
   className?: string;
   size?: "default" | "lg";

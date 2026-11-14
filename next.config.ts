@@ -1,65 +1,9 @@
 import type { NextConfig } from "next";
 import { env } from "./src/config/env";
-
-function getS3RemotePatterns(): NonNullable<
-  NonNullable<NextConfig["images"]>["remotePatterns"]
-> {
-  const patterns: NonNullable<
-    NonNullable<NextConfig["images"]>["remotePatterns"]
-  > = [
-    // Static wildcards for Neon Cloud Storage
-    {
-      protocol: "https",
-      hostname: "**.neon.tech",
-    },
-    {
-      protocol: "https",
-      hostname: "**.aws.neon.tech",
-    },
-  ];
-
-  const candidateUrls: string[] = [];
-
-  try {
-    if (env.S3_PUBLIC_URL) candidateUrls.push(env.S3_PUBLIC_URL);
-  } catch {
-    // env schema validation may not be ready in all phases
-  }
-
-  try {
-    if (env.NEXT_PUBLIC_S3_PUBLIC_URL) {
-      candidateUrls.push(env.NEXT_PUBLIC_S3_PUBLIC_URL);
-    }
-  } catch {
-    // env schema validation may not be ready in all phases
-  }
-
-  if (process.env.S3_PUBLIC_URL) candidateUrls.push(process.env.S3_PUBLIC_URL);
-  if (process.env.NEXT_PUBLIC_S3_PUBLIC_URL) {
-    candidateUrls.push(process.env.NEXT_PUBLIC_S3_PUBLIC_URL);
-  }
-  if (process.env.S3_ENDPOINT) candidateUrls.push(process.env.S3_ENDPOINT);
-
-  const seenHostnames = new Set<string>();
-
-  for (const candidate of candidateUrls) {
-    try {
-      const parsed = new URL(candidate);
-      const protocol = parsed.protocol.replace(":", "") as "http" | "https";
-      if (!seenHostnames.has(parsed.hostname)) {
-        seenHostnames.add(parsed.hostname);
-        patterns.push({
-          protocol,
-          hostname: parsed.hostname,
-        });
-      }
-    } catch {
-      // Ignore invalid candidate URLs
-    }
-  }
-
-  return patterns;
-}
+import {
+  getImageRemotePatterns,
+  IMAGE_LOCAL_PATTERNS,
+} from "./src/features/storage/image-config";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -67,7 +11,14 @@ const nextConfig: NextConfig = {
   partialPrefetching: false,
   reactCompiler: true,
   images: {
-    remotePatterns: getS3RemotePatterns(),
+    remotePatterns: getImageRemotePatterns([
+      env.S3_PUBLIC_URL,
+      env.NEXT_PUBLIC_S3_PUBLIC_URL,
+    ]),
+    localPatterns: IMAGE_LOCAL_PATTERNS,
+    minimumCacheTTL: 2_678_400,
+    formats: ["image/webp"],
+    qualities: [75],
   },
   turbopack: {
     rules: {

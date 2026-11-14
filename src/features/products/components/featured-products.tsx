@@ -42,11 +42,7 @@ export async function FeaturedProductsSection() {
                 className="pl-4 sm:pl-6 basis-full sm:basis-1/2 lg:basis-1/3"
               >
                 <div className="h-full">
-                  <ProductCard
-                    product={product}
-                    priority={index < 3}
-                    size="lg"
-                  />
+                  <ProductCard product={product} size="lg" />
                 </div>
               </CarouselItem>
             ))}

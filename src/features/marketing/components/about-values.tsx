@@ -44,7 +44,7 @@ export function AboutValues() {
             <MarketingImageSlot
               slot={ABOUT_IMAGES.values}
               aspectClassName="aspect-4/3 sm:aspect-1/1"
-              sizes="(max-width: 1024px) 100vw, 480px"
+              sizes="(min-width: 1024px) 480px, calc(100vw - 64px)"
             />
           </div>
         </div>

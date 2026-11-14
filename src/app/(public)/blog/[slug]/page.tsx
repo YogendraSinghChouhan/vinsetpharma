@@ -162,8 +162,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               src={imageUrl}
               alt={post.title}
               fill
-              priority
-              sizes="(min-width: 1024px) 896px, 100vw"
+              preload
+              sizes="(min-width: 896px) 848px, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
               className="object-cover"
             />
           </div>

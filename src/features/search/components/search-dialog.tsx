@@ -125,6 +125,7 @@ export function SearchDialog() {
               {results.map((result) => (
                 <li key={`${result.type}-${result.id}`}>
                   <Link
+                    prefetch={false}
                     href={result.href}
                     className={cn(
                       "block rounded-xl border border-border/80 bg-background p-3 transition-colors hover:border-primary/40 hover:bg-muted/50 sm:p-4",

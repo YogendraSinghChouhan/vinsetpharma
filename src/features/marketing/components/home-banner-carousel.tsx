@@ -15,13 +15,39 @@ export function HomeBannerCarousel({ images }: HomeBannerCarouselProps) {
     Boolean(image),
   );
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [requestedIndices, setRequestedIndices] = useState([0]);
   const [isPaused, setIsPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+  const [isDocumentVisible, setIsDocumentVisible] = useState(true);
+
+  useEffect(() => {
+    const updateVisibility = () =>
+      setIsDocumentVisible(document.visibilityState === "visible");
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(([entry]) =>
+            setIsVisible(entry.isIntersecting),
+          )
+        : null;
+    if (containerRef.current) observer?.observe(containerRef.current);
+    if (!observer) setIsVisible(true);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", updateVisibility);
+    };
+  }, []);
 
   const goToSlide = useCallback(
     (index: number) => {
-      setCurrentIndex((index + slides.length) % slides.length);
+      const next = (index + slides.length) % slides.length;
+      setRequestedIndices((previous) =>
+        previous.includes(next) ? previous : [...previous, next],
+      );
+      setCurrentIndex(next);
     },
     [slides.length],
   );
@@ -38,14 +64,29 @@ export function HomeBannerCarousel({ images }: HomeBannerCarouselProps) {
   }, []);
 
   useEffect(() => {
-    if (slides.length <= 1 || isPaused || prefersReducedMotion) return;
+    if (
+      slides.length <= 1 ||
+      isPaused ||
+      prefersReducedMotion ||
+      !isVisible ||
+      !isDocumentVisible
+    )
+      return;
 
     const timer = window.setInterval(() => {
-      setCurrentIndex((index) => (index + 1) % slides.length);
+      goToSlide(currentIndex + 1);
     }, SLIDE_DURATION_MS);
 
     return () => window.clearInterval(timer);
-  }, [isPaused, prefersReducedMotion, slides.length]);
+  }, [
+    isPaused,
+    prefersReducedMotion,
+    slides.length,
+    currentIndex,
+    goToSlide,
+    isVisible,
+    isDocumentVisible,
+  ]);
 
   if (slides.length === 0) return null;
 
@@ -65,25 +106,26 @@ export function HomeBannerCarousel({ images }: HomeBannerCarouselProps) {
       aria-label="Vinset pharmaceuticals product marketing banners"
     >
       <div className="relative aspect-[16/10] min-h-64 w-full bg-white sm:min-h-80 lg:min-h-[32rem]">
-        {slides.map((slide, index) => (
-          <div
-            key={slide.src}
-            className={`absolute inset-0 transition-opacity duration-[900ms] ease-in-out ${
-              index === currentIndex ? "opacity-100" : "opacity-0"
-            }`}
-            aria-hidden={index !== currentIndex}
-          >
-            <Image
-              src={slide.src}
-              alt={slide.alt}
-              fill
-              priority={index === 0}
-              loading={index === 0 ? "eager" : "lazy"}
-              sizes="(max-width: 640px) 100vw, 92vw"
-              className="object-contain"
-            />
-          </div>
-        ))}
+        {slides.map((slide, index) =>
+          requestedIndices.includes(index) ? (
+            <div
+              key={slide.src}
+              className={`absolute inset-0 transition-opacity duration-[900ms] ease-in-out ${
+                index === currentIndex ? "opacity-100" : "opacity-0"
+              }`}
+              aria-hidden={index !== currentIndex}
+            >
+              <Image
+                src={slide.src}
+                alt={slide.alt}
+                fill
+                loading={index === 0 ? "eager" : "lazy"}
+                sizes="98vw"
+                className="object-contain"
+              />
+            </div>
+          ) : null,
+        )}
 
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
 

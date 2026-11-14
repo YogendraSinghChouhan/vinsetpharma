@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   computeNextSlideIndex,
+  getNextSlideToPrepare,
   getSlideTransformOrigin,
 } from "./slideshow-logic";
 
@@ -161,5 +162,31 @@ describe("getSlideTransformOrigin", () => {
     expect(getSlideTransformOrigin("left")).toBe("0% 50%");
     expect(getSlideTransformOrigin("right")).toBe("100% 50%");
     expect(getSlideTransformOrigin("center")).toBe("50% 50%");
+  });
+});
+
+describe("upcoming slide preparation", () => {
+  const input = {
+    currentIndex: 0,
+    slideCount: 6,
+    failedIndices: [] as number[],
+    isPaused: false,
+    isHidden: false,
+    prefersReducedMotion: false,
+  };
+  it("prepares only the next eligible slide, skipping failed images", () => {
+    expect(getNextSlideToPrepare(input)).toBe(1);
+    expect(getNextSlideToPrepare({ ...input, failedIndices: [1, 2] })).toBe(3);
+    expect(getNextSlideToPrepare({ ...input, currentIndex: 5 })).toBe(0);
+  });
+  it("does not prepare unseen slides while paused, hidden or using reduced motion", () => {
+    expect(getNextSlideToPrepare({ ...input, isPaused: true })).toBeNull();
+    expect(getNextSlideToPrepare({ ...input, isHidden: true })).toBeNull();
+    expect(
+      getNextSlideToPrepare({ ...input, prefersReducedMotion: true }),
+    ).toBeNull();
+    expect(
+      getNextSlideToPrepare({ ...input, failedIndices: [1, 2, 3, 4, 5] }),
+    ).toBeNull();
   });
 });

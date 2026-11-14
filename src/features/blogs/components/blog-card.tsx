@@ -1,26 +1,25 @@
 import { ROUTES } from "@/config/site";
-import type { PublicPost } from "../public-data";
-import { getPlainTextExcerpt } from "../sanitize";
+import type { PublicPostSummary } from "../public-data";
 import { BlogCardView, type BlogCardViewProps } from "./blog-card-view";
 
 export { BlogCardView, type BlogCardViewProps };
 
 export type BlogCardProps = {
-  post: PublicPost;
+  post: PublicPostSummary;
   priority?: boolean;
+  sizes?: string;
 };
 
-export function BlogCard({ post, priority = false }: BlogCardProps) {
-  const excerpt = getPlainTextExcerpt(post.content, 160);
-
+export function BlogCard({ post, priority = false, sizes }: BlogCardProps) {
   return (
     <BlogCardView
       href={ROUTES.blogDetail(post.slug)}
       title={post.title}
-      excerpt={excerpt}
+      excerpt={post.excerpt}
       coverImageKey={post.coverImageKey}
       publishedAt={post.publishedAt}
       priority={priority}
+      sizes={sizes}
     />
   );
 }

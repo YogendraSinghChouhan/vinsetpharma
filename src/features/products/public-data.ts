@@ -11,21 +11,21 @@ import {
 } from "./constants";
 import { products } from "./schema";
 
-export type PublicProduct = {
+export type PublicProductSummary = {
   id: string;
   slug: string;
   title: string;
   tagline: string;
-  description: string;
   imageKey: string;
 };
+
+export type PublicProduct = PublicProductSummary & { description: string };
 
 const publicProductColumns = {
   id: products.id,
   slug: products.slug,
   title: products.title,
   tagline: products.tagline,
-  description: products.description,
   imageKey: products.imageKey,
 };
 
@@ -40,22 +40,21 @@ export async function getPublishedProductsPage({
   page: number;
   pageSize?: number;
 }): Promise<{
-  items: PublicProduct[];
+  items: PublicProductSummary[];
   totalItems: number;
   totalPages: number;
 }> {
-  "use cache";
+  "use cache: remote";
   cacheTag(PRODUCT_CACHE_TAGS.list);
   cacheLife("days");
 
-  const [{ total }] = await db
-    .select({ total: count() })
-    .from(products)
-    .where(eq(products.published, true));
+  const { totalItems, totalPages } =
+    await getPublishedProductsPageCount(pageSize);
 
-  const totalItems = Number(total ?? 0);
-  const totalPages = Math.ceil(totalItems / pageSize);
   const offset = Math.max(0, (page - 1) * pageSize);
+
+  if (page > totalPages && page > 1)
+    return { items: [], totalItems, totalPages };
 
   const items = await db
     .select(publicProductColumns)
@@ -84,7 +83,7 @@ export async function getPublishedProductBySlug(
   cacheLife("days");
 
   const [product] = await db
-    .select(publicProductColumns)
+    .select({ ...publicProductColumns, description: products.description })
     .from(products)
     .where(and(eq(products.slug, slug), eq(products.published, true)))
     .limit(1);
@@ -98,7 +97,7 @@ export async function getPublishedProductBySlug(
  */
 export async function getFeaturedProducts(
   limit: number = FEATURED_PRODUCTS_LIMIT,
-): Promise<PublicProduct[]> {
+): Promise<PublicProductSummary[]> {
   "use cache";
   cacheTag(PRODUCT_CACHE_TAGS.list);
   cacheLife("days");
@@ -117,7 +116,7 @@ export async function getFeaturedProducts(
 export async function getRelatedProducts(
   excludeId: string,
   limit: number = RELATED_PRODUCTS_LIMIT,
-): Promise<PublicProduct[]> {
+): Promise<PublicProductSummary[]> {
   "use cache";
   cacheTag(PRODUCT_CACHE_TAGS.list);
   cacheLife("days");
@@ -178,4 +177,22 @@ export async function getPublishedProductsForSitemap(): Promise<
       asc(products.createdAt),
       asc(products.id),
     );
+}
+
+/** Count-only lookup for metadata and bounds checks, shared across pages. */
+export async function getPublishedProductsPageCount(
+  pageSize = PUBLIC_PRODUCTS_PAGE_SIZE,
+) {
+  "use cache: remote";
+  cacheTag(PRODUCT_CACHE_TAGS.list);
+  cacheLife("days");
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(products)
+    .where(eq(products.published, true));
+  const totalItems = Number(total);
+  return {
+    totalItems,
+    totalPages: Math.max(1, Math.ceil(totalItems / pageSize)),
+  };
 }

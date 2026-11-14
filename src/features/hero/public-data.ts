@@ -9,10 +9,7 @@ import { heroSlides } from "./schema";
 
 export type PublicHeroSlide = {
   id: string;
-  imageKey: string;
   imageUrl: string;
-  width: number;
-  height: number;
   alt: string | null;
   focus: HeroSlideFocus;
 };
@@ -54,8 +51,6 @@ export async function getHeroSlides(): Promise<PublicHeroSlide[]> {
       .select({
         id: heroSlides.id,
         imageKey: heroSlides.imageKey,
-        width: heroSlides.width,
-        height: heroSlides.height,
         alt: heroSlides.alt,
         focus: heroSlides.focus,
       })
@@ -66,9 +61,9 @@ export async function getHeroSlides(): Promise<PublicHeroSlide[]> {
         asc(heroSlides.id),
       );
 
-    return rows.map((row) => ({
+    return rows.map(({ imageKey, ...row }) => ({
       ...row,
-      imageUrl: getImageUrl(row.imageKey),
+      imageUrl: getImageUrl(imageKey),
     }));
   } catch (error) {
     if (isTableMissingError(error)) {

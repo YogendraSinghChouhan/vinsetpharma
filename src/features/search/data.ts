@@ -1,8 +1,11 @@
 import "server-only";
 
 import { and, asc, eq, ilike, or } from "drizzle-orm";
+import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db/client";
+import { CATEGORY_CACHE_TAGS } from "@/features/categories/constants";
 import { categories } from "@/features/categories/schema";
+import { PRODUCT_CACHE_TAGS } from "@/features/products/constants";
 import { products } from "@/features/products/schema";
 
 const SEARCH_RESULT_LIMIT = 12;
@@ -22,6 +25,17 @@ function escapeLikePattern(value: string): string {
 export async function searchPublicContent(
   query: string,
 ): Promise<SearchResult[]> {
+  return searchCachedPublicContent(
+    query.trim().toLowerCase().replace(/\s+/g, " "),
+  );
+}
+
+async function searchCachedPublicContent(
+  query: string,
+): Promise<SearchResult[]> {
+  "use cache: remote";
+  cacheLife({ stale: 60, revalidate: 300, expire: 600 });
+  cacheTag(PRODUCT_CACHE_TAGS.list, CATEGORY_CACHE_TAGS.list);
   const pattern = `%${escapeLikePattern(query)}%`;
 
   const [productResults, categoryResults] = await Promise.all([
@@ -62,7 +76,9 @@ export async function searchPublicContent(
 
   return [
     ...productResults.map((result) => ({
-      ...result,
+      id: result.id,
+      title: result.title,
+      description: result.description,
       type: "product" as const,
       href: `/products/${result.slug}`,
     })),

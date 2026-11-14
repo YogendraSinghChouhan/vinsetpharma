@@ -1,6 +1,7 @@
 import { IconArrowRight, IconPackage } from "@tabler/icons-react";
 import Image from "next/image";
 import Link from "next/link";
+import { IMAGE_SIZES } from "@/features/storage/image-config";
 import { getImageUrl } from "@/features/storage/image-url";
 import { cn } from "@/lib/utils";
 import { CATEGORY_ROUTES } from "../constants";
@@ -33,6 +34,7 @@ export function CategoryCard({
 
   return (
     <Link
+      prefetch={false}
       href={CATEGORY_ROUTES.categoryDetail(category.slug)}
       aria-label={`Browse ${category.name} (${productCountLabel})`}
       className={cn(
@@ -46,8 +48,8 @@ export function CategoryCard({
             src={imageUrl}
             alt={category.name}
             fill
-            priority={priority}
-            sizes="(min-width: 1024px) 42vw, 88vw"
+            preload={priority}
+            sizes={IMAGE_SIZES.category}
             className="object-contain p-5 transition-transform duration-300 group-hover:scale-105"
           />
         ) : (

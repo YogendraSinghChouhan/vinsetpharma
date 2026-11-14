@@ -46,7 +46,17 @@ export class FeaturedLimitReachedError extends Error {
   }
 }
 
-export type ProductListItem = Product & {
+export type ProductListItem = Pick<
+  Product,
+  | "id"
+  | "slug"
+  | "title"
+  | "tagline"
+  | "imageKey"
+  | "sortOrder"
+  | "published"
+  | "featured"
+> & {
   categoryNames: string[];
   categoryName: string | null;
 };
@@ -101,13 +111,10 @@ export async function listProducts({
       slug: products.slug,
       title: products.title,
       tagline: products.tagline,
-      description: products.description,
       imageKey: products.imageKey,
       sortOrder: products.sortOrder,
       published: products.published,
       featured: products.featured,
-      createdAt: products.createdAt,
-      updatedAt: products.updatedAt,
       categoryNames: sql<string[]>`COALESCE(
         (
           SELECT array_agg(c.name ORDER BY c.sort_order ASC, c.name ASC)

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { PRODUCT_NOTICE } from "@/features/marketing/content";
+import { IMAGE_SIZES } from "@/features/storage/image-config";
 import { getImageUrl } from "@/features/storage/image-url";
 import { cn } from "@/lib/utils";
 import type { PublicProduct } from "../public-data";
@@ -20,8 +21,8 @@ export function ProductDetail({ product }: ProductDetailProps) {
           src={imageUrl}
           alt={product.title}
           fill
-          priority
-          sizes="(min-width: 1024px) 50vw, 100vw"
+          preload
+          sizes={IMAGE_SIZES.productDetail}
           className="object-contain p-4"
         />
       </div>

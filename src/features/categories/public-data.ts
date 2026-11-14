@@ -1,9 +1,13 @@
 import "server-only";
 
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db/client";
-import type { PublicProduct } from "@/features/products/public-data";
+import {
+  PRODUCT_CACHE_TAGS,
+  PUBLIC_PRODUCTS_PAGE_SIZE,
+} from "@/features/products/constants";
+import type { PublicProductSummary } from "@/features/products/public-data";
 import { productCategories, products } from "@/features/products/schema";
 import { CATEGORY_CACHE_TAGS } from "./constants";
 import { categories } from "./schema";
@@ -53,7 +57,7 @@ export async function getPublicCategories(): Promise<PublicCategory[]> {
  */
 export async function getPublicCategoryBySlug(
   slug: string,
-): Promise<PublicCategory | null> {
+): Promise<Pick<PublicCategory, "id" | "name" | "slug"> | null> {
   "use cache";
   cacheTag(CATEGORY_CACHE_TAGS.bySlug(slug), CATEGORY_CACHE_TAGS.list);
   cacheLife("days");
@@ -63,10 +67,6 @@ export async function getPublicCategoryBySlug(
       id: categories.id,
       slug: categories.slug,
       name: categories.name,
-      imageKey: sql<
-        string | null
-      >`COALESCE(${categories.imageKey}, (SELECT ${products.imageKey} FROM ${products} JOIN ${productCategories} ON ${productCategories.productId} = ${products.id} WHERE ${productCategories.categoryId} = ${categories.id} AND ${products.published} = true ORDER BY ${products.sortOrder} ASC, ${products.createdAt} ASC, ${products.id} ASC LIMIT 1))`,
-      productCount: sql<number>`COALESCE((SELECT COUNT(DISTINCT ${productCategories.productId})::int FROM ${productCategories} JOIN ${products} ON ${products.id} = ${productCategories.productId} WHERE ${productCategories.categoryId} = ${categories.id} AND ${products.published} = true), 0)`,
     })
     .from(categories)
     .where(eq(categories.slug, slug))
@@ -80,9 +80,10 @@ export async function getPublicCategoryBySlug(
  */
 export async function getPublishedProductsForCategory(
   categoryId: string,
-): Promise<PublicProduct[]> {
-  "use cache";
-  cacheTag(CATEGORY_CACHE_TAGS.list);
+  page = 1,
+): Promise<PublicProductSummary[]> {
+  "use cache: remote";
+  cacheTag(CATEGORY_CACHE_TAGS.list, PRODUCT_CACHE_TAGS.list);
   cacheLife("days");
 
   return db
@@ -91,7 +92,6 @@ export async function getPublishedProductsForCategory(
       slug: products.slug,
       title: products.title,
       tagline: products.tagline,
-      description: products.description,
       imageKey: products.imageKey,
     })
     .from(products)
@@ -102,11 +102,9 @@ export async function getPublishedProductsForCategory(
         eq(products.published, true),
       ),
     )
-    .orderBy(
-      asc(products.sortOrder),
-      asc(products.createdAt),
-      asc(products.id),
-    );
+    .orderBy(asc(products.sortOrder), asc(products.createdAt), asc(products.id))
+    .limit(PUBLIC_PRODUCTS_PAGE_SIZE)
+    .offset((page - 1) * PUBLIC_PRODUCTS_PAGE_SIZE);
 }
 
 /**
@@ -127,4 +125,21 @@ export async function getPublishedCategorySlugs(): Promise<string[]> {
     );
 
   return rows.map((r) => r.slug);
+}
+
+export async function getPublishedProductsForCategoryCount(categoryId: string) {
+  "use cache: remote";
+  cacheTag(CATEGORY_CACHE_TAGS.list, PRODUCT_CACHE_TAGS.list);
+  cacheLife("days");
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(products)
+    .innerJoin(productCategories, eq(products.id, productCategories.productId))
+    .where(
+      and(
+        eq(productCategories.categoryId, categoryId),
+        eq(products.published, true),
+      ),
+    );
+  return Math.max(1, Math.ceil(Number(total) / PUBLIC_PRODUCTS_PAGE_SIZE));
 }

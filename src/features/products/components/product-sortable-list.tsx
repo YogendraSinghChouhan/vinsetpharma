@@ -44,7 +44,6 @@ import {
   FEATURED_PRODUCTS_LIMIT,
 } from "../constants";
 import type { ProductListItem } from "../data";
-import type { Product } from "../schema";
 import { ProductSortableRow } from "./product-sortable-row";
 
 export interface ProductSortableListProps {
@@ -149,7 +148,10 @@ export function ProductSortableList({
     });
   }
 
-  async function handleTogglePublish(product: Product, published: boolean) {
+  async function handleTogglePublish(
+    product: ProductListItem,
+    published: boolean,
+  ) {
     const previousProducts = products;
     setProducts((prev) =>
       prev.map((p) =>
@@ -218,7 +220,7 @@ export function ProductSortableList({
     });
   }
 
-  async function handleDeleteProduct(product: Product) {
+  async function handleDeleteProduct(product: ProductListItem) {
     const previousProducts = products;
     setProducts((prev) => prev.filter((p) => p.id !== product.id));
 

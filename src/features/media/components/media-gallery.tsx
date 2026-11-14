@@ -8,6 +8,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { IMAGE_SIZES } from "@/features/storage/image-config";
 
 export type MediaGalleryItem = {
   id: string;
@@ -23,6 +24,50 @@ type MediaGalleryProps = {
   items: MediaGalleryItem[];
 };
 
+function GalleryVideo({ item }: { item: MediaGalleryItem }) {
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  if (isPlaying) {
+    return (
+      // Playback is explicitly requested by the visitor's play button.
+      <video
+        className="aspect-4/3 w-full bg-muted object-cover"
+        controls
+        autoPlay
+        preload="none"
+      >
+        <source src={item.fileUrl} />
+        <track kind="captions" />
+        Your browser does not support video playback.
+      </video>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => setIsPlaying(true)}
+      aria-label={`Play ${item.caption || "video"}`}
+      className="relative block aspect-4/3 w-full overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+    >
+      {item.posterUrl ? (
+        <Image
+          src={item.posterUrl}
+          alt=""
+          fill
+          sizes={IMAGE_SIZES.gallery}
+          className="object-cover"
+        />
+      ) : null}
+      <span className="absolute inset-0 flex items-center justify-center">
+        <span className="rounded-full bg-black/75 px-5 py-3 text-sm font-medium text-white">
+          Play video
+        </span>
+      </span>
+    </button>
+  );
+}
+
 export function MediaGallery({ items }: MediaGalleryProps) {
   const [selectedImage, setSelectedImage] = useState<MediaGalleryItem | null>(
     null,
@@ -37,16 +82,7 @@ export function MediaGallery({ items }: MediaGalleryProps) {
             className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xs"
           >
             {item.type === "video" ? (
-              <video
-                className="aspect-4/3 w-full bg-muted object-cover"
-                controls
-                preload="metadata"
-                poster={item.posterUrl}
-              >
-                <source src={item.fileUrl} />
-                <track kind="captions" />
-                Your browser does not support video playback.
-              </video>
+              <GalleryVideo item={item} />
             ) : (
               <button
                 type="button"
@@ -59,6 +95,7 @@ export function MediaGallery({ items }: MediaGalleryProps) {
                   alt={item.caption || "Vinset pharmaceuticals media"}
                   width={item.width}
                   height={item.height}
+                  sizes={IMAGE_SIZES.gallery}
                   className="aspect-4/3 w-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               </button>
@@ -94,6 +131,8 @@ export function MediaGallery({ items }: MediaGalleryProps) {
                 alt={selectedImage.caption || "Vinset pharmaceuticals media"}
                 width={selectedImage.width}
                 height={selectedImage.height}
+                sizes={IMAGE_SIZES.lightbox}
+                loading="eager"
                 className="max-h-[88vh] w-full object-contain"
               />
               {selectedImage.caption ? (

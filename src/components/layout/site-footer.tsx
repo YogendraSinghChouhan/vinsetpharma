@@ -100,7 +100,8 @@ export function SiteFooter() {
                     >
                       Terms & Conditions
                     </Link>
-                  </li>                </ul>
+                  </li>{" "}
+                </ul>
               </nav>
             </div>
 

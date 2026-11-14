@@ -8,6 +8,7 @@ import { Container } from "@/components/layout/container";
 import { CarouselItem } from "@/components/ui/carousel";
 import { ROUTES } from "@/config/site";
 import { HOME_COPY } from "@/features/marketing/content";
+import { IMAGE_SIZES } from "@/features/storage/image-config";
 import { getImageUrl } from "@/features/storage/image-url";
 import { MEDIA_CAROUSEL_LIMIT } from "../constants";
 import { getTopMedia, type PublicMediaItem } from "../public-data";
@@ -88,9 +89,7 @@ export async function MediaCarouselSection() {
                         src={imageUrl}
                         alt={item.caption || `${item.type} media`}
                         fill
-                        priority={index < 3}
-                        loading={index < 3 ? "eager" : "lazy"}
-                        sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 85vw"
+                        sizes={IMAGE_SIZES.carouselCard}
                         className="object-cover transition-transform duration-300 group-hover:scale-105"
                       />
 

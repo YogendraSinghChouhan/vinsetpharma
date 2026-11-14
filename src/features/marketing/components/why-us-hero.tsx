@@ -22,7 +22,7 @@ export function WhyUsHero() {
               slot={WHY_US_IMAGES.hero}
               priority
               aspectClassName="aspect-21/9 sm:aspect-2/1 min-h-[220px]"
-              sizes="(max-width: 1280px) 100vw, 1280px"
+              sizes="(min-width: 1280px) 1192px, (min-width: 640px) calc(100vw - 88px), calc(100vw - 64px)"
             />
           </div>
         </Container>

@@ -50,9 +50,9 @@ export function AboutHero() {
                 >
                   {paragraph
                     .split(/(Anand Saini|Dr\. Vishnu Saini)/g)
-                    .map((part, index) =>
+                    .map((part) =>
                       part === "Anand Saini" || part === "Vishnu Saini" ? (
-                        <strong key={`${part}-${index}`}>{part}</strong>
+                        <strong key={part}>{part}</strong>
                       ) : (
                         part
                       ),
@@ -90,9 +90,9 @@ export function AboutHero() {
                   alt={FOUNDER.image.alt}
                   width={FOUNDER.image.width}
                   height={FOUNDER.image.height}
-                  priority
+                  preload
                   className="h-full w-full object-cover object-[50%_20%]"
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 420px, 460px"
+                  sizes="(min-width: 1024px) 460px, (min-width: 640px) 420px, calc(100vw - 64px)"
                 />
               </div>
               <figcaption className="px-3 pt-3 pb-2 text-left">

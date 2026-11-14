@@ -41,6 +41,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
+import { IMAGE_SIZES } from "@/features/storage/image-config";
 import { getImageUrl } from "@/features/storage/image-url";
 import { cn } from "@/lib/utils";
 import {
@@ -215,7 +216,7 @@ function HeroSlideCard({
                 src={imageUrl}
                 alt={alt || `Hero slide ${index + 1}`}
                 fill
-                sizes="(min-width: 1024px) 35vw, 60vw"
+                sizes={IMAGE_SIZES.adminHero}
                 style={{
                   objectFit: "cover",
                   objectPosition: getFocusPosition(focus),

@@ -8,6 +8,8 @@ import {
   HOME_LATEST_POSTS_LIMIT,
   PUBLIC_POSTS_PAGE_SIZE,
 } from "./constants";
+import { suitablePost, summaryColumns } from "./public-query";
+import { getPlainTextExcerpt } from "./sanitize";
 import { posts } from "./schema";
 
 export type PublicPost = {
@@ -21,6 +23,11 @@ export type PublicPost = {
   publishedAt: Date | null;
   updatedAt: Date;
 };
+
+export type PublicPostSummary = Pick<
+  PublicPost,
+  "id" | "slug" | "title" | "coverImageKey" | "publishedAt"
+> & { excerpt: string };
 
 const publicPostColumns = {
   id: posts.id,
@@ -38,7 +45,6 @@ const publicPostColumns = {
  * Public paginated read query for published blog posts.
  * Ordered by publishedAt desc, then id asc.
  * Uses 'use cache' with list tag and 'days' cacheLife.
- * Gracefully returns an empty list if the database is unmigrated at build time.
  */
 export async function getPublishedPostsPage({
   page,
@@ -47,33 +53,33 @@ export async function getPublishedPostsPage({
   page: number;
   pageSize?: number;
 }): Promise<{
-  items: PublicPost[];
+  items: PublicPostSummary[];
   totalItems: number;
   totalPages: number;
 }> {
-  "use cache";
+  "use cache: remote";
   cacheTag(BLOG_CACHE_TAGS.list);
   cacheLife("days");
 
-  const [{ total }] = await db
-    .select({ total: count() })
-    .from(posts)
-    .where(eq(posts.published, true));
+  const { totalItems, totalPages } = await getPublishedPostsPageCount(pageSize);
 
-  const totalItems = Number(total ?? 0);
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const offset = Math.max(0, (page - 1) * pageSize);
 
-  const items = await db
-    .select(publicPostColumns)
+  if (page > totalPages) return { items: [], totalItems, totalPages };
+
+  const rows = await db
+    .select(summaryColumns)
     .from(posts)
-    .where(eq(posts.published, true))
+    .where(suitablePost)
     .orderBy(desc(posts.publishedAt), asc(posts.id))
     .limit(pageSize)
     .offset(offset);
 
   return {
-    items,
+    items: rows.map((row) => ({
+      ...row,
+      excerpt: getPlainTextExcerpt(row.excerpt, 160),
+    })),
     totalItems,
     totalPages,
   };
@@ -82,7 +88,6 @@ export async function getPublishedPostsPage({
 /**
  * Public read query for a single blog post by slug.
  * Tagged with per-slug tag AND list tag.
- * Gracefully returns null if the database is unmigrated or post not found.
  */
 export async function getPublishedPostBySlug(
   slug: string,
@@ -105,17 +110,22 @@ export async function getPublishedPostBySlug(
  */
 export async function getLatestPosts(
   limit: number = HOME_LATEST_POSTS_LIMIT,
-): Promise<PublicPost[]> {
+): Promise<PublicPostSummary[]> {
   "use cache";
   cacheTag(BLOG_CACHE_TAGS.list);
   cacheLife("days");
 
-  return db
-    .select(publicPostColumns)
+  const rows = await db
+    .select(summaryColumns)
     .from(posts)
-    .where(eq(posts.published, true))
+    .where(suitablePost)
     .orderBy(desc(posts.publishedAt), asc(posts.id))
     .limit(limit);
+
+  return rows.map((row) => ({
+    ...row,
+    excerpt: getPlainTextExcerpt(row.excerpt, 160),
+  }));
 }
 
 /**
@@ -129,7 +139,7 @@ export async function getPublishedPostSlugs(): Promise<string[]> {
   const rows = await db
     .select({ slug: posts.slug })
     .from(posts)
-    .where(eq(posts.published, true))
+    .where(suitablePost)
     .orderBy(desc(posts.publishedAt), asc(posts.id));
 
   return rows.map((r) => r.slug);
@@ -156,6 +166,23 @@ export async function getPublishedPostsForSitemap(): Promise<
       updatedAt: posts.updatedAt,
     })
     .from(posts)
-    .where(eq(posts.published, true))
+    .where(suitablePost)
     .orderBy(desc(posts.publishedAt), asc(posts.id));
+}
+
+export async function getPublishedPostsPageCount(
+  pageSize = PUBLIC_POSTS_PAGE_SIZE,
+) {
+  "use cache: remote";
+  cacheTag(BLOG_CACHE_TAGS.list);
+  cacheLife("days");
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(posts)
+    .where(suitablePost);
+  const totalItems = Number(total);
+  return {
+    totalItems,
+    totalPages: Math.max(1, Math.ceil(totalItems / pageSize)),
+  };
 }

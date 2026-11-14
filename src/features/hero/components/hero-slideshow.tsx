@@ -2,10 +2,12 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { IMAGE_SIZES } from "@/features/storage/image-config";
 import { cn } from "@/lib/utils";
 import type { PublicHeroSlide } from "../public-data";
 import {
   computeNextSlideIndex,
+  getNextSlideToPrepare,
   getSlideTransformOrigin,
   SLIDE_CROSSFADE_DURATION_MS,
   SLIDE_DISPLAY_DURATION_MS,
@@ -22,10 +24,11 @@ export function HeroSlideshow({ slides }: HeroSlideshowProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [previousIndex, setPreviousIndex] = useState<number | null>(null);
   const [mountedDeferred, setMountedDeferred] = useState(false);
-  const [loadedIndices, setLoadedIndices] = useState<number[]>([0]);
+  const [loadedIndices, setLoadedIndices] = useState<number[]>([]);
+  const [requestedIndices, setRequestedIndices] = useState<number[]>([0]);
   const [failedIndices, setFailedIndices] = useState<number[]>([]);
   const [isDocumentHidden, setIsDocumentHidden] = useState(false);
-  const [isOffScreen, setIsOffScreen] = useState(false);
+  const [isOffScreen, setIsOffScreen] = useState(true);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -48,7 +51,7 @@ export function HeroSlideshow({ slides }: HeroSlideshowProps) {
     return () => mql.removeEventListener("change", handler);
   }, []);
 
-  // 2. Defer mounting slides 1..N until after window load + idle
+  // 2. Allow preparing the next slide after window load + idle
   useEffect(() => {
     if (slideCount <= 1 || typeof window === "undefined") return;
 
@@ -96,6 +99,7 @@ export function HeroSlideshow({ slides }: HeroSlideshowProps) {
       setIsDocumentHidden(document.visibilityState === "hidden");
     };
 
+    handleVisibility();
     document.addEventListener("visibilitychange", handleVisibility);
     return () =>
       document.removeEventListener("visibilitychange", handleVisibility);
@@ -104,7 +108,11 @@ export function HeroSlideshow({ slides }: HeroSlideshowProps) {
   // 4. IntersectionObserver (pause when off-screen)
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setIsOffScreen(false);
+      return;
+    }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -116,6 +124,36 @@ export function HeroSlideshow({ slides }: HeroSlideshowProps) {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // Prepare one upcoming image only while the visitor can see the hero.
+  // Already loaded images stay mounted so returning to a slide reuses them.
+  useEffect(() => {
+    if (!mountedDeferred || !loadedIndices.includes(currentIndex)) return;
+    const nextIndex = getNextSlideToPrepare({
+      currentIndex,
+      slideCount,
+      failedIndices,
+      isPaused,
+      isHidden: isDocumentHidden || isOffScreen,
+      prefersReducedMotion,
+    });
+    if (nextIndex === null || requestedIndices.includes(nextIndex)) return;
+    const timer = setTimeout(() => {
+      setRequestedIndices((previous) => [...previous, nextIndex]);
+    }, SLIDE_DISPLAY_DURATION_MS / 2);
+    return () => clearTimeout(timer);
+  }, [
+    mountedDeferred,
+    loadedIndices,
+    currentIndex,
+    slideCount,
+    failedIndices,
+    isPaused,
+    isDocumentHidden,
+    isOffScreen,
+    prefersReducedMotion,
+    requestedIndices,
+  ]);
 
   // Mark a slide as loaded & decoded
   const markLoaded = useCallback((index: number) => {
@@ -247,9 +285,11 @@ export function HeroSlideshow({ slides }: HeroSlideshowProps) {
             src={firstSlide.imageUrl}
             alt={firstSlide.alt || ""}
             fill
-            priority
+            loading="eager"
             fetchPriority="high"
-            sizes="100vw"
+            onLoad={() => markLoaded(0)}
+            onError={() => markFailed(0)}
+            sizes={IMAGE_SIZES.hero}
             style={{
               objectFit: "cover",
               objectPosition: getFocusPosition(firstSlide.focus),
@@ -258,10 +298,11 @@ export function HeroSlideshow({ slides }: HeroSlideshowProps) {
         </div>
       </div>
 
-      {/* 2. Deferred Slides 2..N (Mounted only after load + idle to preserve LCP) */}
+      {/* Mount only requested slides, rather than every hidden image. */}
       {mountedDeferred &&
         slides.slice(1).map((slide, offset) => {
           const index = offset + 1;
+          if (!requestedIndices.includes(index)) return null;
           const isCurrent = currentIndex === index;
           const isPrevious = previousIndex === index;
 
@@ -297,8 +338,8 @@ export function HeroSlideshow({ slides }: HeroSlideshowProps) {
                   src={slide.imageUrl}
                   alt={slide.alt || ""}
                   fill
-                  sizes="100vw"
-                  loading="lazy"
+                  sizes={IMAGE_SIZES.hero}
+                  loading="eager"
                   style={{
                     objectFit: "cover",
                     objectPosition: getFocusPosition(slide.focus),

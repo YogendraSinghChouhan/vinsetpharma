@@ -12,6 +12,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { IMMUTABLE_ASSET_CACHE_CONTROL } from "@/features/storage/image-config";
+import { prepareImage } from "@/features/storage/prepare-image";
 import { createHeroSlides, requestHeroUpload } from "../actions";
 import {
   HERO_MAX_SLIDES,
@@ -107,6 +109,7 @@ export function HeroUploadArea({
 
         xhr.open("PUT", url);
         xhr.setRequestHeader("Content-Type", contentType);
+        xhr.setRequestHeader("Cache-Control", IMMUTABLE_ASSET_CACHE_CONTROL);
         xhr.send(blob);
       });
 
@@ -114,31 +117,6 @@ export function HeroUploadArea({
         promise,
         abort: () => xhr.abort(),
       };
-    },
-    [],
-  );
-
-  const extractImageMetadata = useCallback(
-    async (file: File): Promise<{ width: number; height: number }> => {
-      if ("createImageBitmap" in window) {
-        const bitmap = await createImageBitmap(file);
-        const { width, height } = bitmap;
-        bitmap.close();
-        return { width, height };
-      }
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        const url = URL.createObjectURL(file);
-        img.onload = () => {
-          URL.revokeObjectURL(url);
-          resolve({ width: img.naturalWidth, height: img.naturalHeight });
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-          reject(new Error("Failed to load image. The file may be corrupt."));
-        };
-        img.src = url;
-      });
     },
     [],
   );
@@ -154,7 +132,7 @@ export function HeroUploadArea({
 
       try {
         // 1. Natural dimension analysis
-        const { width, height } = await extractImageMetadata(item.file);
+        const { file: prepared, width, height } = await prepareImage(item.file);
         const aspect = width / height;
 
         if (aspect < HERO_MIN_ASPECT) {
@@ -178,8 +156,8 @@ export function HeroUploadArea({
 
         // 2. Request presigned upload URL
         const uploadRes = await requestHeroUpload({
-          contentType: item.file.type,
-          size: item.file.size,
+          contentType: prepared.type,
+          size: prepared.size,
         });
 
         if (!uploadRes.success) {
@@ -191,8 +169,8 @@ export function HeroUploadArea({
         // 3. XHR PUT to storage with signed Content-Type
         const xhrControl = uploadViaXhr({
           url: uploadUrl,
-          blob: item.file,
-          contentType: item.file.type,
+          blob: prepared,
+          contentType: prepared.type,
           onProgress: (pct) => {
             // Scale between 30% and 90%
             updateItem(item.id, {
@@ -239,7 +217,7 @@ export function HeroUploadArea({
         });
       }
     },
-    [extractImageMetadata, uploadViaXhr, updateItem, onSlidesCreated],
+    [uploadViaXhr, updateItem, onSlidesCreated],
   );
 
   // Queue orchestrator with concurrency 2

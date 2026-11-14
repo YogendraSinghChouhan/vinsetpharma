@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
-import type { PublicPost } from "../public-data";
+import type { PublicPostSummary } from "../public-data";
 import { BlogCard } from "./blog-card";
 
 type BlogGridProps = {
-  posts: PublicPost[];
+  posts: PublicPostSummary[];
   className?: string;
 };
 
@@ -15,8 +15,8 @@ export function BlogGrid({ posts, className }: BlogGridProps) {
         className,
       )}
     >
-      {posts.map((post, index) => (
-        <BlogCard key={post.id} post={post} priority={index < 3} />
+      {posts.map((post) => (
+        <BlogCard key={post.id} post={post} />
       ))}
     </div>
   );

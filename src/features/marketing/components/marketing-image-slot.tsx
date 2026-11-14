@@ -14,7 +14,7 @@ type MarketingImageSlotProps = {
 export function MarketingImageSlot({
   slot,
   priority = false,
-  sizes = "(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 640px",
+  sizes = "(min-width: 1280px) 584px, (min-width: 1024px) calc(50vw - 64px), calc(100vw - 64px)",
   className,
   aspectClassName = "aspect-16/10 sm:aspect-16/9",
 }: MarketingImageSlotProps) {
@@ -62,7 +62,7 @@ export function MarketingImageSlot({
           alt={slot.alt}
           width={slot.width}
           height={slot.height}
-          priority={priority}
+          preload={priority}
           sizes={sizes}
           className="h-full w-full object-cover transition-transform duration-700 hover:scale-[1.02]"
         />

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SITE_NAME } from "@/config/site";
+import { IMAGE_SIZES } from "@/features/storage/image-config";
 import { getImageUrl } from "@/features/storage/image-url";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +12,7 @@ export type BlogCardViewProps = {
   coverImageKey: string | null;
   publishedAt?: Date | string | null;
   priority?: boolean;
+  sizes?: string;
   className?: string;
 };
 
@@ -25,6 +27,7 @@ export function BlogCardView({
   coverImageKey,
   publishedAt,
   priority = false,
+  sizes = IMAGE_SIZES.card,
   className,
 }: BlogCardViewProps) {
   let imageUrl: string | null = null;
@@ -55,8 +58,8 @@ export function BlogCardView({
             src={imageUrl}
             alt={title || "Blog cover"}
             fill
-            priority={priority}
-            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            preload={priority}
+            sizes={sizes}
             className="object-cover transition-opacity group-hover:opacity-95"
           />
         ) : (
@@ -107,7 +110,12 @@ export function BlogCardView({
 
   if (href) {
     return (
-      <Link href={href} aria-label={title} className={containerClasses}>
+      <Link
+        prefetch={false}
+        href={href}
+        aria-label={title}
+        className={containerClasses}
+      >
         {content}
       </Link>
     );

@@ -60,6 +60,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
+import { IMAGE_SIZES } from "@/features/storage/image-config";
 import { getImageUrl } from "@/features/storage/image-url";
 import { cn } from "@/lib/utils";
 import {
@@ -205,7 +206,7 @@ function MediaTile({
             src={imageUrl}
             alt={item.caption || `${item.type} media`}
             fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+            sizes={IMAGE_SIZES.adminMedia}
             className={cn(
               "object-cover transition-transform duration-300",
               isSelected && "scale-[0.98]",
