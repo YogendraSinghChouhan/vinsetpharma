@@ -2,6 +2,8 @@
 
 Image slot widths and optimizer origin restrictions live in `src/features/storage/image-config.ts`. Public and admin images use `next/image`; responsive slots specify `sizes` that account for their columns and container caps. Only visible primary imagery is loaded eagerly. Product, category, blog and media cards do not automatically prefetch detail routes.
 
+All `next/image` components use the custom loader configured globally in `next.config.ts`. `src/features/storage/image-loader.ts` builds wsrv WebP resize URLs for public storage images, including admin previews. Local paths, including imported logos under `/_next/static/media/`, are returned unchanged so the browser fetches them from the current server. A third-party service cannot fetch localhost, and a different deployed build may not have the same hashed filenames. No component wrappers or per-image bypasses are needed. Vercel image optimizer settings below do not control wsrv delivery or caching.
+
 The hero prepares one upcoming slide while visible, after its current slide has loaded. Hidden tabs, off-screen heroes and reduced-motion preferences pause automatic preparation and rotation. Previously requested slides remain mounted for reuse. Gallery videos mount their native player only after the visitor presses Play; their initial posters use `next/image`.
 
 ## Storage and uploads

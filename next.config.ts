@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: false,
   reactCompiler: true,
   images: {
+    loader: "custom",
+    loaderFile: "./src/features/storage/image-loader.ts",
     remotePatterns: getImageRemotePatterns([
       env.S3_PUBLIC_URL,
       env.NEXT_PUBLIC_S3_PUBLIC_URL,
